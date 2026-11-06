@@ -99,6 +99,17 @@ DrawTexturePro(sheet, frames[frame], (Rectangle){level.player.pose.position.x, l
 scene_end();
 ```
 
+**The World transform** moves entities' poses, not your own draw calls: with the World moved
+or zoomed (camera movement, screen shake), `DrawCircle(0, 0, ...)` stays at the window's
+centre. To follow the World, draw at an entity's pose, or place your point with
+`scene_child_pose()` from the World's pose:
+
+```c
+const ScenePose world = scene_child_pose(SCENE_POSE_IDENTITY, level.world);
+const ScenePose p = scene_child_pose(world, (SceneTransform){.position = {100.0f, 0.0f}, .scale = {1.0f, 1.0f}});
+DrawCircleV(p.position, 10.0f * p.scale.x, RED); /* 100 units right of the origin, moving with the World */
+```
+
 **Hiding the placeholder:** set `visible = false` to draw your own art instead of the
 sprite, or untick the sprite's **Export** box in the editor so it isn't exported at all.
 
