@@ -121,7 +121,11 @@ if host_machine.system() == 'windows' and makensis.found()
   if get_option('buildtype') == 'debug' or get_option('b_vscrt') not in ['mt', 'static_from_buildtype']
     message('The installer target is meant for a release build with -Db_vscrt=mt (see meson.build)')
   endif
-  run_target('installer',
+  # A custom_target, not a run_target: meson runs a run_target through `env` when the build
+  # folder was set up from a shell that has it (Git Bash), and then it fails from PowerShell.
+  installer_name = 'SceneEditor-' + meson.project_version() + '-setup.exe'
+  installer = custom_target('installer-setup',
+    output : installer_name,
     command : [makensis, '-V2',
                '-DVERSION=' + meson.project_version(),
                '-DEXE=' + editor_exe.full_path(),
@@ -130,8 +134,11 @@ if host_machine.system() == 'windows' and makensis.found()
                '-DBOX2D_DIR=' + meson.current_source_dir() / 'external/box2d',
                '-DRAYLIB_SRC=' + raylib_src,
                '-DRAYLIB_LICENSE=' + raylib_dir / 'LICENSE',
-               '-DOUTFILE=' + meson.current_build_dir() / 'SceneEditor-' + meson.project_version() + '-setup.exe',
+               '-DOUTFILE=' + meson.current_build_dir() / installer_name,
                meson.current_source_dir() / 'installer/SceneEditor.nsi'],
     depends : editor_exe,
+    build_by_default : false,
+    build_always_stale : true, # it packs folders (Box2D, raylib) meson doesn't track
   )
+  alias_target('installer', installer) # so `meson compile installer` finds it by name
 endif
