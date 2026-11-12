@@ -211,10 +211,17 @@ meson setup build-release --buildtype=release -Db_vscrt=mt
 meson compile -C build-release installer
 ```
 
+The installer is written to `build-release/SceneEditor-<version>-setup.exe`. The
+`installer` target exists only if NSIS was found when the build folder was set up (in its
+usual install folder or on the PATH); if you install NSIS later, run
+`meson setup --reconfigure build-release`.
+
 It installs for the current user, without admin rights, into
 `%LOCALAPPDATA%\Programs\SceneEditor`: the editor, Box2D and raylib's sources. Play then
 builds games with `mingw32-make` and `gcc` from the PATH (change them in the `play` section
-of `%APPDATA%\SceneEditor\editor.json`), compiling raylib along with the game.
+of `%APPDATA%\SceneEditor\editor.json`), compiling raylib along with the game. So people
+installing it need [MinGW-w64](https://www.mingw-w64.org/) for Play, but not for editing
+or exporting.
 
 ## License
 
