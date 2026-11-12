@@ -1,5 +1,6 @@
 #include "ProjectLauncher.h"
 
+#include "FileDialog.h"
 #include "Theme.h"
 #include "Widgets.h"
 
@@ -171,7 +172,15 @@ std::optional<Project> ProjectLauncher::drawNew(Rectangle area) {
     ui::label({area.x, area.y + 50.0f, labelWidth, 30.0f}, "Name", ui::styleColor(TEXT_COLOR_NORMAL));
     ui::textField({fieldX, area.y + 50.0f, fieldWidth, 30.0f}, m_name);
     ui::label({area.x, area.y + 96.0f, labelWidth, 30.0f}, "Location", ui::styleColor(TEXT_COLOR_NORMAL));
-    ui::textField({fieldX, area.y + 96.0f, fieldWidth, 30.0f}, m_location);
+    ui::textField({fieldX, area.y + 96.0f, fieldWidth - 36.0f, 30.0f}, m_location);
+    // Or pick it with the system's folder picker.
+    const Rectangle browse{fieldX + fieldWidth - 30.0f, area.y + 96.0f, 30.0f, 30.0f};
+    if (ui::button(browse, GuiIconText(ICON_FOLDER_OPEN, nullptr))) {
+        if (const auto folder = pickFolder("Where to create the project", fromUtf8(m_location), GetWindowHandle())) {
+            m_location = toUtf8(*folder);
+        }
+    }
+    ui::tooltip(browse, "Choose a folder");
 
     const std::string problem = validateProjectName(m_name);
     const std::filesystem::path root = fromUtf8(m_location) / fromUtf8(m_name);

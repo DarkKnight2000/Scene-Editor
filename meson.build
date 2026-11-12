@@ -59,6 +59,7 @@ editor_lib = static_library(
   'editor',
   files(
     'src/AppPaths.cpp',
+    'src/FileDialog.cpp',
     'src/Console.cpp',
     'src/EditorConfig.cpp',
     'src/EditorLayout.cpp',

@@ -5,6 +5,7 @@
 #include <raygui.h>
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -23,10 +24,13 @@ struct State {
     bool activeSeen = false;      // the active widget was drawn this frame
     bool editing = false;         // active widget is in text-edit mode
     bool dragging = false;
-    bool selectAll = false; // text is "selected": first keystroke replaces it
     Vector2 pressPos{};
     char buffer[kBufferSize] = {};
-    int caret = 0;           // byte index into buffer
+    int caret = 0;               // byte index into buffer
+    int anchor = 0;              // the selection's other end; == caret: nothing selected
+    bool mouseSelecting = false; // dragging out a selection
+    double lastClickTime = -1.0; // for double clicks
+    int lastClickCaret = -1;
     float textScroll = 0.0f; // pixels the text is shifted left so the caret stays in view
     double caretSince = 0.0; // last caret move or edit: the caret shows steadily for a moment
 
@@ -46,6 +50,12 @@ struct State {
     bool overPopup = false;
 
     std::vector<Rectangle> pressedControls; // controls under the mouse when the left button went down
+
+    // A click on a widget while another one's text was being edited (see requestFocusClick).
+    const void* focusId = nullptr;
+    Vector2 focusClick{};
+    unsigned focusFrame = 0;
+    unsigned frame = 0; // counts beginFrame calls
 
     bool interactive = true;
     int cursor = MOUSE_CURSOR_DEFAULT;
@@ -107,15 +117,19 @@ int splitIcon(const char*& text) {
     return static_cast<int>(icon);
 }
 
-// --- Text editing, shared by dragFloat and textField: the text in g.buffer, a caret, and
-// optionally the whole text selected (typing replaces it). Drawn like a field's text, with
-// the same font and inset, so starting to edit doesn't move anything. ---
+// --- Text editing, shared by dragFloat and textField: the text in g.buffer, a caret, and a
+// selection from g.anchor to g.caret (none when they're equal; typing replaces it). Drawn like
+// a field's text, with the same font and inset, so starting to edit doesn't move anything. ---
 
 float textWidthOf(const char* text, int bytes) {
     const std::string part(text, static_cast<std::size_t>(bytes));
     return MeasureTextEx(GuiGetFont(), part.c_str(), static_cast<float>(GuiGetStyle(DEFAULT, TEXT_SIZE)),
                          static_cast<float>(GuiGetStyle(DEFAULT, TEXT_SPACING)))
         .x;
+}
+
+int textLength() {
+    return static_cast<int>(std::strlen(g.buffer));
 }
 
 // UTF-8: continuation bytes are 10xxxxxx; the caret never sits between them.
@@ -131,17 +145,45 @@ int previousChar(int at) {
 }
 
 int nextChar(int at) {
-    const int length = static_cast<int>(std::strlen(g.buffer));
+    const int length = textLength();
     do {
         ++at;
     } while (at < length && isContinuation(g.buffer[at]));
     return std::min(at, length);
 }
 
+// Letters, digits, '_' and anything non-ASCII make up words.
+bool isWordChar(char c) {
+    const auto u = static_cast<unsigned char>(c);
+    return std::isalnum(u) || c == '_' || u >= 0x80;
+}
+
+// Ctrl+Left: the start of this word or the one before. Ctrl+Right: the end of this or the next.
+int previousWord(int at) {
+    while (at > 0 && !isWordChar(g.buffer[at - 1])) {
+        at = previousChar(at);
+    }
+    while (at > 0 && isWordChar(g.buffer[at - 1])) {
+        at = previousChar(at);
+    }
+    return at;
+}
+
+int nextWord(int at) {
+    const int length = textLength();
+    while (at < length && !isWordChar(g.buffer[at])) {
+        at = nextChar(at);
+    }
+    while (at < length && isWordChar(g.buffer[at])) {
+        at = nextChar(at);
+    }
+    return at;
+}
+
 // The caret position nearest to window x `x`, for a field at `bounds`.
 int caretAt(Rectangle bounds, float x) {
     const float local = x - (bounds.x + kTextInset - g.textScroll);
-    const int length = static_cast<int>(std::strlen(g.buffer));
+    const int length = textLength();
     int best = 0;
     float bestDistance = std::fabs(local);
     for (int at = 0; at < length;) {
@@ -154,39 +196,70 @@ int caretAt(Rectangle bounds, float x) {
     return best;
 }
 
-void insertText(const char* text) {
-    if (g.selectAll) {
-        g.buffer[0] = '\0';
-        g.caret = 0;
-        g.selectAll = false;
+bool hasSelection() {
+    return g.anchor != g.caret;
+}
+
+int selectionStart() {
+    return std::min(g.anchor, g.caret);
+}
+
+int selectionEnd() {
+    return std::max(g.anchor, g.caret);
+}
+
+// Puts the caret at `to`; with `extend` (Shift) the selection grows or shrinks with it,
+// otherwise there's no selection.
+void moveCaret(int to, bool extend) {
+    g.caret = to;
+    if (!extend) {
+        g.anchor = to;
     }
+}
+
+void eraseRange(int from, int to) {
+    std::memmove(g.buffer + from, g.buffer + to, std::strlen(g.buffer + to) + 1);
+    g.caret = g.anchor = from;
+}
+
+void deleteSelection() {
+    if (hasSelection()) {
+        eraseRange(selectionStart(), selectionEnd());
+    }
+}
+
+void insertText(const char* text) {
+    deleteSelection();
     const std::size_t length = std::strlen(g.buffer);
     const std::size_t add = std::min(std::strlen(text), sizeof(g.buffer) - 1 - length);
     std::memmove(g.buffer + g.caret + add, g.buffer + g.caret, length - static_cast<std::size_t>(g.caret) + 1);
     std::memcpy(g.buffer + g.caret, text, add);
     g.caret += static_cast<int>(add);
-}
-
-void eraseRange(int from, int to) {
-    std::memmove(g.buffer + from, g.buffer + to, std::strlen(g.buffer + to) + 1);
-    g.caret = from;
+    g.anchor = g.caret;
 }
 
 bool keyPressedOrRepeat(int key) {
     return IsKeyPressed(key) || IsKeyPressedRepeat(key);
 }
 
-// Typing, deleting and moving the caret.
+// Typing, deleting, moving the caret, selecting and the clipboard.
 void editKeys() {
     const bool ctrl = IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
-    const int length = static_cast<int>(std::strlen(g.buffer));
+    const bool shift = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
     const int caretBefore = g.caret;
+    const int anchorBefore = g.anchor;
     const std::string textBefore = g.buffer;
+
     if (ctrl && IsKeyPressed(KEY_A)) {
-        g.selectAll = true;
-        g.caret = length;
-    } else if (ctrl && IsKeyPressed(KEY_C) && g.selectAll) {
-        SetClipboardText(g.buffer);
+        g.anchor = 0;
+        g.caret = textLength();
+    } else if (ctrl && (IsKeyPressed(KEY_C) || IsKeyPressed(KEY_X)) && hasSelection()) {
+        const std::string selected(g.buffer + selectionStart(),
+                                   static_cast<std::size_t>(selectionEnd() - selectionStart()));
+        SetClipboardText(selected.c_str());
+        if (IsKeyPressed(KEY_X)) {
+            deleteSelection();
+        }
     } else if (ctrl && IsKeyPressed(KEY_V)) {
         if (const char* clip = GetClipboardText(); clip != nullptr) {
             const std::string line(clip, std::strcspn(clip, "\r\n")); // first line only
@@ -198,43 +271,78 @@ void editKeys() {
         const char* utf8 = CodepointToUTF8(codepoint, &size);
         insertText(std::string(utf8, static_cast<std::size_t>(size)).c_str());
     }
+
     if (keyPressedOrRepeat(KEY_BACKSPACE)) {
-        if (g.selectAll) {
-            eraseRange(0, length);
+        if (hasSelection()) {
+            deleteSelection();
         } else if (g.caret > 0) {
-            eraseRange(previousChar(g.caret), g.caret);
+            eraseRange(ctrl ? previousWord(g.caret) : previousChar(g.caret), g.caret);
         }
     } else if (keyPressedOrRepeat(KEY_DELETE)) {
-        if (g.selectAll) {
-            eraseRange(0, length);
-        } else if (g.caret < static_cast<int>(std::strlen(g.buffer))) {
-            eraseRange(g.caret, nextChar(g.caret));
+        if (hasSelection()) {
+            deleteSelection();
+        } else if (g.caret < textLength()) {
+            eraseRange(g.caret, ctrl ? nextWord(g.caret) : nextChar(g.caret));
         }
     } else if (keyPressedOrRepeat(KEY_LEFT)) {
-        g.caret = g.selectAll ? 0 : previousChar(g.caret);
-    } else if (keyPressedOrRepeat(KEY_RIGHT)) {
-        g.caret = g.selectAll ? static_cast<int>(std::strlen(g.buffer)) : nextChar(g.caret);
-    } else if (IsKeyPressed(KEY_HOME)) {
-        g.caret = 0;
-    } else if (IsKeyPressed(KEY_END)) {
-        g.caret = static_cast<int>(std::strlen(g.buffer));
-    } else {
-        if (g.caret != caretBefore || textBefore != g.buffer) {
-            g.caretSince = GetTime();
+        if (hasSelection() && !shift) {
+            moveCaret(selectionStart(), false);
+        } else {
+            moveCaret(ctrl ? previousWord(g.caret) : previousChar(g.caret), shift);
         }
-        return;
+    } else if (keyPressedOrRepeat(KEY_RIGHT)) {
+        if (hasSelection() && !shift) {
+            moveCaret(selectionEnd(), false);
+        } else {
+            moveCaret(ctrl ? nextWord(g.caret) : nextChar(g.caret), shift);
+        }
+    } else if (IsKeyPressed(KEY_HOME)) {
+        moveCaret(0, shift);
+    } else if (IsKeyPressed(KEY_END)) {
+        moveCaret(textLength(), shift);
     }
-    g.selectAll = false; // any of the keys above ends the selection
+
+    if (g.caret != caretBefore || g.anchor != anchorBefore || textBefore != g.buffer) {
+        g.caretSince = GetTime();
+    }
+}
+
+// A press on the field at caret position `at`: a double click selects the word there, Shift
+// extends the selection, anything else puts the caret there and starts a mouse selection.
+void pressText(int at) {
+    const bool shift = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
+    if (GetTime() - g.lastClickTime < 0.35 && at == g.lastClickCaret) {
+        int start = at;
+        int end = at;
+        while (start > 0 && isWordChar(g.buffer[start - 1])) {
+            start = previousChar(start);
+        }
+        while (end < textLength() && isWordChar(g.buffer[end])) {
+            end = nextChar(end);
+        }
+        g.anchor = start;
+        g.caret = end;
+        g.mouseSelecting = false;
+    } else {
+        moveCaret(at, shift);
+        g.mouseSelecting = true;
+    }
+    g.lastClickTime = GetTime();
+    g.lastClickCaret = at;
     g.caretSince = GetTime();
 }
 
 // Returns +1 commit, -1 cancel, 0 continue.
 int runTextEdit(Rectangle bounds) {
-    // A click inside puts the caret on the clicked character.
-    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && CheckCollisionPointRec(GetMousePosition(), bounds)) {
-        g.selectAll = false;
-        g.caret = caretAt(bounds, GetMousePosition().x);
-        g.caretSince = GetTime();
+    const Vector2 mouse = GetMousePosition();
+    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && CheckCollisionPointRec(mouse, bounds)) {
+        pressText(caretAt(bounds, mouse.x));
+    } else if (g.mouseSelecting) {
+        if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
+            g.caret = caretAt(bounds, mouse.x); // past the edges, the text scrolls along
+        } else {
+            g.mouseSelecting = false;
+        }
     }
     editKeys();
 
@@ -246,26 +354,25 @@ int runTextEdit(Rectangle bounds) {
     } else if (caretX < g.textScroll) {
         g.textScroll = caretX;
     }
-    g.textScroll =
-        std::max(0.0f, std::min(g.textScroll,
-                                std::max(0.0f, textWidthOf(g.buffer, static_cast<int>(std::strlen(g.buffer))) - room)));
+    const float maxScroll = std::max(0.0f, textWidthOf(g.buffer, textLength()) - room);
+    g.textScroll = std::clamp(g.textScroll, 0.0f, maxScroll);
 
     drawFieldFrame(bounds, true, true);
     const float size = static_cast<float>(GuiGetStyle(DEFAULT, TEXT_SIZE));
-    const float x = bounds.x + kTextInset - g.textScroll;
+    const float x = std::floor(bounds.x + kTextInset - g.textScroll);
     const float y = std::floor(bounds.y + (bounds.height - size) / 2.0f);
     pushClip({bounds.x + 2.0f, bounds.y, bounds.width - 4.0f, bounds.height});
-    if (g.selectAll && g.buffer[0] != '\0') {
-        const float width = textWidthOf(g.buffer, static_cast<int>(std::strlen(g.buffer)));
-        DrawRectangleRec({std::floor(x), bounds.y + 3.0f, width, bounds.height - 6.0f}, Fade(theme::kAccent, 0.35f));
+    if (hasSelection()) {
+        const float from = textWidthOf(g.buffer, selectionStart());
+        const float to = textWidthOf(g.buffer, selectionEnd());
+        DrawRectangleRec({x + from, bounds.y + 3.0f, to - from, bounds.height - 6.0f}, Fade(theme::kAccent, 0.35f));
     }
-    DrawTextEx(GuiGetFont(), g.buffer, {std::floor(x), y}, size, static_cast<float>(GuiGetStyle(DEFAULT, TEXT_SPACING)),
+    DrawTextEx(GuiGetFont(), g.buffer, {x, y}, size, static_cast<float>(GuiGetStyle(DEFAULT, TEXT_SPACING)),
                theme::kText);
     // The caret: steady right after a move or edit, then blinking.
     const double since = GetTime() - g.caretSince;
-    if (!g.selectAll && (since < 0.5 || std::fmod(since, 1.0) < 0.5)) {
-        const float cx = std::floor(x + caretX) + 1.0f; // just clear of the glyph before it
-        DrawRectangleRec({cx, y - 1.0f, 1.0f, size + 2.0f}, theme::kText);
+    if (since < 0.5 || std::fmod(since, 1.0) < 0.5) {
+        DrawRectangleRec({std::floor(x + caretX) + 1.0f, y - 1.0f, 1.0f, size + 2.0f}, theme::kText);
     }
     popClip();
 
@@ -275,23 +382,46 @@ int runTextEdit(Rectangle bounds) {
     if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER) || IsKeyPressed(KEY_TAB)) {
         return 1;
     }
-    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !CheckCollisionPointRec(GetMousePosition(), bounds)) {
+    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !CheckCollisionPointRec(mouse, bounds)) {
         return 1;
     }
     return 0;
 }
 
+// Starts editing `text` for widget `id`, with all of it selected or the caret at its end.
 void startTextEdit(const void* id, const char* text, bool selectAll) {
     g.active = id;
     g.editing = true;
     g.dragging = false;
-    g.selectAll = selectAll;
     std::snprintf(g.buffer, sizeof(g.buffer), "%s", text);
-    g.caret = static_cast<int>(std::strlen(g.buffer));
+    g.caret = textLength();
+    g.anchor = selectAll ? 0 : g.caret;
+    g.mouseSelecting = false;
+    g.lastClickTime = -1.0;
     g.textScroll = 0.0f;
     g.caretSince = GetTime();
     while (GetCharPressed() != 0) { // characters typed before editing started don't count
     }
+}
+
+// A click on widget `id` while another widget's text is being edited: that edit commits on
+// this frame (the click is outside it), and `id` takes the click on the next one, see
+// takeFocusClick. Without this the click would only end the other edit.
+void requestFocusClick(const void* id) {
+    g.focusId = id;
+    g.focusClick = GetMousePosition();
+    g.focusFrame = g.frame;
+}
+
+// True once, on the frame after requestFocusClick(id), if nothing else is active by then;
+// `click` is where the mouse was pressed.
+bool takeFocusClick(const void* id, Vector2& click) {
+    if (g.focusId != id || g.active != nullptr || g.frame != g.focusFrame + 1) {
+        return false;
+    }
+    g.focusId = nullptr;
+    click = g.focusClick;
+    return true;
 }
 
 void clearActive() {
@@ -516,6 +646,7 @@ Color styleColor(int property) {
 }
 
 void beginFrame() {
+    ++g.frame;
     g.activeSeen = false;
     g.openColorSeen = false;
     g.popupSeen = false;
@@ -642,12 +773,20 @@ bool dragFloat(Rectangle bounds, float* value, float speed, const char* prefix, 
         } else {
             clearActive();
         }
-    } else if (hot && IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !g.active) {
-        g.active = id;
-        g.activeSeen = true;
-        g.editing = false;
-        g.dragging = false;
-        g.pressPos = GetMousePosition();
+    } else {
+        // Pressed now, or (taken over from a text edit) on the last frame: drag or click from here.
+        const bool pressed = hot && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+        if (pressed && g.active != nullptr && g.editing) {
+            requestFocusClick(id);
+        }
+        Vector2 click = GetMousePosition();
+        if ((pressed && g.active == nullptr) || takeFocusClick(id, click)) {
+            g.active = id;
+            g.activeSeen = true;
+            g.editing = false;
+            g.dragging = false;
+            g.pressPos = click;
+        }
     }
 
     if (hot || (g.active == id && g.dragging)) {
@@ -692,11 +831,16 @@ bool textField(Rectangle bounds, std::string& text) {
     const bool hot = hovered(bounds);
     if (hot) {
         requestCursor(MOUSE_CURSOR_IBEAM);
-        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !g.active) {
-            startTextEdit(id, text.c_str(), false);
-            g.caret = caretAt(bounds, GetMousePosition().x); // where it was clicked
-            g.activeSeen = true;
-        }
+    }
+    const bool pressed = hot && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+    if (pressed && g.active != nullptr && g.editing) {
+        requestFocusClick(id); // another field is being edited: take the click once it's done
+    }
+    Vector2 click = GetMousePosition();
+    if ((pressed && g.active == nullptr) || takeFocusClick(id, click)) {
+        startTextEdit(id, text.c_str(), false);
+        pressText(caretAt(bounds, click.x)); // the caret where it was clicked
+        g.activeSeen = true;
     }
 
     drawFieldFrame(bounds, hot, false);
