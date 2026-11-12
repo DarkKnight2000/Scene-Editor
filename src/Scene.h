@@ -70,6 +70,12 @@ public:
     // The roots can't be destroyed. Returns false if nothing was destroyed.
     bool destroyEntity(EntityId entity);
 
+    // Copies an entity and its followers, all their components included, under the same
+    // parent. The copy is named after the original with the next free number ("House 2"),
+    // and goes just after the original's followers, so it draws on top of them. Returns the
+    // copies' ids, the copy of `entity` first; empty for the roots and unknown ids.
+    std::vector<EntityId> duplicate(EntityId entity);
+
     // nullptr if there's no such entity.
     Entity* find(EntityId entity);
     const Entity* find(EntityId entity) const;

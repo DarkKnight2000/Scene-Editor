@@ -111,6 +111,21 @@ void History::recordCreation(const Scene& scene, EntityId e) {
     push(std::move(step));
 }
 
+EntityId History::duplicateEntity(Scene& scene, EntityId entity) {
+    commitPending();
+    const std::vector<EntityId> copies = scene.duplicate(entity);
+    if (copies.empty()) {
+        return kNoEntity;
+    }
+    Step step;
+    step.label = "Duplicate " + scene.get(entity).name;
+    for (const EntityId e : copies) {
+        step.changes.push_back({e, std::nullopt, capture(scene, e)});
+    }
+    push(std::move(step));
+    return copies.front();
+}
+
 void History::destroyEntity(Scene& scene, EntityId entity) {
     if (scene.isRoot(entity) || !scene.contains(entity)) {
         return;

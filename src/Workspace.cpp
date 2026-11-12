@@ -111,6 +111,10 @@ void Workspace::handleShortcuts() {
         }
     } else if (IsKeyPressed(KEY_Y)) {
         doc.history.redo(doc.scene, doc.selected);
+    } else if (IsKeyPressed(KEY_D)) {
+        if (const EntityId copy = doc.history.duplicateEntity(doc.scene, doc.selected); copy != kNoEntity) {
+            doc.selected = copy;
+        }
     } else if (IsKeyPressed(KEY_N)) {
         requestNew();
     } else if (IsKeyPressed(KEY_O)) {

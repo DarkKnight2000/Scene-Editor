@@ -28,6 +28,8 @@ public:
     // A UI element under `parent` (the Canvas or another UI element).
     EntityId createUIElement(Scene& scene, EntityId parent);
     void destroyEntity(Scene& scene, EntityId entity);
+    // Scene::duplicate as one step. Returns the copy of `entity`, or kNoEntity.
+    EntityId duplicateEntity(Scene& scene, EntityId entity);
 
     // Applies the step and selects the entity it affected (or the World).
     bool undo(Scene& scene, EntityId& selected);

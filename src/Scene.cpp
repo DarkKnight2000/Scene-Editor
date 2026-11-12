@@ -3,6 +3,7 @@
 #include <raymath.h>
 
 #include <algorithm>
+#include <iterator>
 #include <unordered_map>
 #include <utility>
 
@@ -202,6 +203,71 @@ bool Scene::destroyEntity(EntityId entity) {
 
     destroyRaw(entity);
     return true;
+}
+
+std::vector<EntityId> Scene::duplicate(EntityId entity) {
+    if (isRoot(entity) || !contains(entity)) {
+        return {};
+    }
+
+    // The entity and its followers, in order: a follower comes after its parent here only if
+    // it does in m_entities, so collect until nothing new is added.
+    std::unordered_map<EntityId, EntityId> copyOf{{entity, kNoEntity}};
+    for (bool added = true; added;) {
+        added = false;
+        for (const Entity& e : m_entities) {
+            if (!copyOf.contains(e.id) && copyOf.contains(e.parent)) {
+                copyOf.emplace(e.id, kNoEntity);
+                added = true;
+            }
+        }
+    }
+    std::vector<const Entity*> originals;
+    int last = 0;
+    for (const Entity& e : m_entities) {
+        if (copyOf.contains(e.id)) {
+            originals.push_back(&e);
+            last = std::max(last, orderIndex(e.id));
+        }
+    }
+
+    // "House" -> "House 2"; "House 2" -> "House 3": the next number no entity uses.
+    std::string base = find(entity)->name;
+    int number = 2;
+    if (const std::size_t space = base.find_last_of(' ');
+        space != std::string::npos && space + 1 < base.size() &&
+        base.find_first_not_of("0123456789", space + 1) == std::string::npos) {
+        number = std::stoi(base.substr(space + 1)) + 1;
+        base.erase(space);
+    }
+    const auto taken = [&](const std::string& name) {
+        return std::any_of(m_entities.begin(), m_entities.end(), [&](const Entity& e) { return e.name == name; });
+    };
+    while (taken(base + " " + std::to_string(number))) {
+        ++number;
+    }
+
+    // Copy, then move the copies after the originals, keeping their order.
+    std::vector<Entity> copies;
+    for (const Entity* e : originals) {
+        Entity copy = *e;
+        copy.id = m_nextId++;
+        copyOf[e->id] = copy.id;
+        copies.push_back(std::move(copy));
+    }
+    const EntityId top = copyOf.at(entity);
+    std::vector<EntityId> ids{top};
+    for (Entity& copy : copies) {
+        if (copy.id == top) {
+            copy.name = base + " " + std::to_string(number);
+        } else {
+            copy.parent = copyOf.at(copy.parent); // a follower's parent is in the set too
+            ids.push_back(copy.id);
+        }
+    }
+    m_entities.insert(m_entities.begin() + last + 1, std::make_move_iterator(copies.begin()),
+                      std::make_move_iterator(copies.end()));
+    return ids;
 }
 
 std::vector<HierarchyRow> Scene::hierarchy() const {

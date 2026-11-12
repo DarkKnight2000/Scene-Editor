@@ -62,6 +62,7 @@ void DetailsPanel::draw(Rectangle content, Scene& scene, History& history, Entit
     const bool isRoot = scene.isRoot(selected);
     const ComponentScope scope = scene.isUI(selected) ? ComponentScope::UI : ComponentScope::World;
     bool deleteRequested = false;
+    bool duplicateRequested = false;
     Entity& entity = scene.get(selected);
     std::string& name = entity.name;
     GuiDrawIcon(entityIcon(scene, selected), static_cast<int>(x + 12.0f), static_cast<int>(y + 4.0f), 1, theme::kAccentHover);
@@ -73,7 +74,12 @@ void DetailsPanel::draw(Rectangle content, Scene& scene, History& history, Entit
         ui::label({x + 6.0f, y, w - 20.0f, ui::kFieldHeight}, about, theme::kTextFaint);
         y += ui::kFieldHeight;
     } else {
-        ui::textField({x + 34.0f, y, w - 74.0f, ui::kFieldHeight}, name);
+        ui::textField({x + 34.0f, y, w - 102.0f, ui::kFieldHeight}, name);
+        const Rectangle duplicateButton{x + w - 62.0f, y, ui::kFieldHeight, ui::kFieldHeight};
+        if (ui::iconButton(duplicateButton, ICON_FILE_COPY, theme::kAccentHover)) {
+            duplicateRequested = true;
+        }
+        ui::tooltip(duplicateButton, "Duplicate, with its followers  (Ctrl+D)");
         const Rectangle deleteButton{x + w - 34.0f, y, ui::kFieldHeight, ui::kFieldHeight};
         if (ui::iconButton(deleteButton, ICON_BIN, kRemoveColor)) {
             deleteRequested = true;
@@ -140,6 +146,11 @@ void DetailsPanel::draw(Rectangle content, Scene& scene, History& history, Entit
     if (deleteRequested) {
         history.destroyEntity(scene, selected);
         selected = kNoEntity;
+        m_addMenuOpen = false;
+        return;
+    }
+    if (duplicateRequested) {
+        selected = history.duplicateEntity(scene, selected);
         m_addMenuOpen = false;
         return;
     }
