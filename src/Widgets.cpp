@@ -27,7 +27,7 @@ struct State {
     bool activeSeen = false;      // the active widget was drawn this frame
     bool editing = false;         // active widget is in text-edit mode
     bool dragging = false;
-    bool selectAll = false;       // text is "selected": first keystroke replaces it
+    bool selectAll = false; // text is "selected": first keystroke replaces it
     Vector2 pressPos{};
     char buffer[kBufferSize] = {};
 
@@ -151,11 +151,12 @@ int runTextEdit(Rectangle bounds) {
     }
 
     if (g.selectAll && g.buffer[0] != '\0') {
-        const float padding = static_cast<float>(GuiGetStyle(TEXTBOX, TEXT_PADDING) + GuiGetStyle(TEXTBOX, BORDER_WIDTH));
+        const float padding =
+            static_cast<float>(GuiGetStyle(TEXTBOX, TEXT_PADDING) + GuiGetStyle(TEXTBOX, BORDER_WIDTH));
         const float width = static_cast<float>(GuiGetTextWidth(g.buffer));
-        DrawRectangleRec({bounds.x + padding, bounds.y + 3.0f, std::min(width, bounds.width - 2.0f * padding),
-                          bounds.height - 6.0f},
-                         Fade(theme::kAccent, 0.35f));
+        DrawRectangleRec(
+            {bounds.x + padding, bounds.y + 3.0f, std::min(width, bounds.width - 2.0f * padding), bounds.height - 6.0f},
+            Fade(theme::kAccent, 0.35f));
     }
 
     if (IsKeyPressed(KEY_ESCAPE)) {
@@ -277,12 +278,8 @@ bool button(Rectangle bounds, const char* text, ButtonKind kind) {
         base = down ? theme::kAccentPressed : hot ? theme::kAccentHover : theme::kAccent;
         color = WHITE;
         break;
-    case ButtonKind::Ghost:
-        base = down ? theme::kField : hot ? theme::kFieldHover : Color{0, 0, 0, 0};
-        break;
-    case ButtonKind::Normal:
-        base = down ? theme::kField : hot ? theme::kFieldHover : theme::kField;
-        break;
+    case ButtonKind::Ghost: base = down ? theme::kField : hot ? theme::kFieldHover : Color{0, 0, 0, 0}; break;
+    case ButtonKind::Normal: base = down ? theme::kField : hot ? theme::kFieldHover : theme::kField; break;
     }
     if (disabled) {
         color = theme::kTextFaint;
@@ -303,11 +300,13 @@ bool button(Rectangle bounds, const char* text, ButtonKind kind) {
     float x = std::floor(bounds.x + (bounds.width - (iconW + gap + textW)) / 2.0f);
     if (icon >= 0) {
         const Color iconColor = kind == ButtonKind::Primary || disabled ? color : hot ? theme::kText : theme::kTextDim;
-        GuiDrawIcon(icon, static_cast<int>(x), static_cast<int>(bounds.y + (bounds.height - 16.0f) / 2.0f), 1, iconColor);
+        GuiDrawIcon(icon, static_cast<int>(x), static_cast<int>(bounds.y + (bounds.height - 16.0f) / 2.0f), 1,
+                    iconColor);
         x += iconW + gap;
     }
     if (hasText) {
-        drawText(theme::font(), text, {x, bounds.y + (bounds.height - theme::kFontSize) / 2.0f}, theme::kFontSize, color);
+        drawText(theme::font(), text, {x, bounds.y + (bounds.height - theme::kFontSize) / 2.0f}, theme::kFontSize,
+                 color);
     }
     return hot && pressedHere && IsMouseButtonReleased(MOUSE_BUTTON_LEFT) && !g.active;
 }
@@ -626,8 +625,8 @@ float colorField(Rectangle bounds, Color* color) {
 
     // Expanded layout: saturation/value square + hue bar, then an alpha bar.
     const float gap = 6.0f;
-    const float hueSpace = static_cast<float>(GuiGetStyle(COLORPICKER, HUEBAR_WIDTH) +
-                                              GuiGetStyle(COLORPICKER, HUEBAR_PADDING));
+    const float hueSpace =
+        static_cast<float>(GuiGetStyle(COLORPICKER, HUEBAR_WIDTH) + GuiGetStyle(COLORPICKER, HUEBAR_PADDING));
     const float pickerSize = std::max(40.0f, std::min(160.0f, bounds.width - hueSpace - 4.0f));
     const Rectangle picker{bounds.x, bounds.y + bounds.height + gap, pickerSize, pickerSize};
     const Rectangle alphaBar{bounds.x, picker.y + picker.height + gap, pickerSize + hueSpace, 16.0f};
@@ -636,8 +635,9 @@ float colorField(Rectangle bounds, Color* color) {
 
     if (hot && IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !g.active) {
         g.openColor = open ? nullptr : id;
-    } else if (open && ((IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !CheckCollisionPointRec(GetMousePosition(), expanded)) ||
-                        (IsKeyPressed(KEY_ESCAPE) && !isTextEditing()))) {
+    } else if (open &&
+               ((IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !CheckCollisionPointRec(GetMousePosition(), expanded)) ||
+                (IsKeyPressed(KEY_ESCAPE) && !isTextEditing()))) {
         // Click anywhere else (or Esc) closes the picker.
         g.openColor = nullptr;
     }
@@ -655,7 +655,8 @@ float colorField(Rectangle bounds, Color* color) {
     DrawRectangleRec(bounds, *color);
     popClip();
     outline(bounds, hot || open ? theme::kAccent : theme::kPanel, theme::kRadius, hot || open ? 1.0f : 2.0f);
-    const Color label = (color->r * 299 + color->g * 587 + color->b * 114) / 1000 > 140 || color->a < 100 ? BLACK : WHITE;
+    const Color label =
+        (color->r * 299 + color->g * 587 + color->b * 114) / 1000 > 140 || color->a < 100 ? BLACK : WHITE;
     drawTextIn(bounds, TextFormat("#%02X%02X%02X%02X", color->r, color->g, color->b, color->a), label, true);
 
     if (g.openColor != id) {

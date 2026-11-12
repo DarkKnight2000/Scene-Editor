@@ -35,8 +35,12 @@ struct PreviewShape {
     float aspect; // width / height; 0 = preview off
 };
 constexpr PreviewShape kPreviews[] = {
-    {"Preview: off", 0.0f},          {"16:9 (1920x1080)", 16.0f / 9.0f}, {"16:10", 16.0f / 10.0f},
-    {"21:9 ultrawide", 21.0f / 9.0f}, {"4:3", 4.0f / 3.0f},               {"9:16 portrait", 9.0f / 16.0f},
+    {"Preview: off", 0.0f},
+    {"16:9 (1920x1080)", 16.0f / 9.0f},
+    {"16:10", 16.0f / 10.0f},
+    {"21:9 ultrawide", 21.0f / 9.0f},
+    {"4:3", 4.0f / 3.0f},
+    {"9:16 portrait", 9.0f / 16.0f},
     {"1:1", 1.0f},
 };
 
@@ -68,9 +72,7 @@ void drawGrid(Rectangle visible, float zoom) {
         spacing /= 2.0f;
     }
     // Every 4th line is a little brighter, so the grid reads at a glance.
-    const auto lineColor = [&](float at) {
-        return std::llround(at / spacing) % 4 == 0 ? kGridMajorColor : kGridColor;
-    };
+    const auto lineColor = [&](float at) { return std::llround(at / spacing) % 4 == 0 ? kGridMajorColor : kGridColor; };
     for (float x = std::floor(visible.x / spacing) * spacing; x < visible.x + visible.width; x += spacing) {
         DrawLineV({x, visible.y}, {x, visible.y + visible.height}, lineColor(x));
     }
@@ -187,7 +189,8 @@ bool handleFrame(const Scene& scene, EntityId selected, const UICanvasFrame& can
     }
     const Pose pose = scene.finalPose(selected);
     out = {pose.position,
-           {e->sprite->size.x * std::fabs(pose.scale.x) / 2.0f + px, e->sprite->size.y * std::fabs(pose.scale.y) / 2.0f + px},
+           {e->sprite->size.x * std::fabs(pose.scale.x) / 2.0f + px,
+            e->sprite->size.y * std::fabs(pose.scale.y) / 2.0f + px},
            pose.rotation};
     return true;
 }
@@ -196,7 +199,9 @@ bool handleFrame(const Scene& scene, EntityId selected, const UICanvasFrame& can
 // exported scene_draw_ui_text). Sizes are in the same units as `rect`.
 void drawTextInRect(Font font, const std::string& text, Rectangle rect, float fontSize, float spacing, TextAlign alignH,
                     TextAlign alignV, Color color) {
-    const auto fraction = [](TextAlign a) { return a == TextAlign::Start ? 0.0f : a == TextAlign::Center ? 0.5f : 1.0f; };
+    const auto fraction = [](TextAlign a) {
+        return a == TextAlign::Start ? 0.0f : a == TextAlign::Center ? 0.5f : 1.0f;
+    };
     std::vector<std::string> lines;
     std::size_t start = 0;
     for (std::size_t end; (end = text.find('\n', start)) != std::string::npos; start = end + 1) {
@@ -292,13 +297,11 @@ bool spriteContains(const Pose& pose, const SpriteComponent& sprite, Vector2 poi
     const float hw = sprite.size.x / 2.0f;
     const float hh = sprite.size.y / 2.0f;
     switch (sprite.shape) {
-    case SpriteShape::Circle:
-        return (local.x / hw) * (local.x / hw) + (local.y / hh) * (local.y / hh) <= 1.0f;
+    case SpriteShape::Circle: return (local.x / hw) * (local.x / hw) + (local.y / hh) * (local.y / hh) <= 1.0f;
     case SpriteShape::Triangle:
         // Apex at the top centre: the half-width grows from 0 there to hw at the bottom.
         return local.y >= -hh && local.y <= hh && std::fabs(local.x) <= hw * (local.y + hh) / (2.0f * hh);
-    case SpriteShape::Rectangle:
-        break;
+    case SpriteShape::Rectangle: break;
     }
     return std::fabs(local.x) <= hw && std::fabs(local.y) <= hh;
 }
@@ -309,12 +312,9 @@ Vector2 visibleSceneArea(const DisplaySettings& display, float aspect) {
     const float h = static_cast<float>(display.height);
     const float designAspect = w / h;
     switch (display.scaleMode) {
-    case ScaleMode::Fit:
-        return {w, h};
-    case ScaleMode::Fill:
-        return aspect >= designAspect ? Vector2{w, w / aspect} : Vector2{h * aspect, h};
-    case ScaleMode::Expand:
-        break;
+    case ScaleMode::Fit: return {w, h};
+    case ScaleMode::Fill: return aspect >= designAspect ? Vector2{w, w / aspect} : Vector2{h * aspect, h};
+    case ScaleMode::Expand: break;
     }
     return aspect >= designAspect ? Vector2{h * aspect, h} : Vector2{w, w / aspect};
 }
@@ -501,7 +501,8 @@ void SceneView::update(Scene& scene, EntityId& selected, Rectangle viewport, con
     const UICanvasFrame canvas = uiCanvasFrame(display, kPreviews[m_preview].aspect);
     const Vector2 point = GetScreenToWorld2D(mouse, camera(viewport));
     // Over a corner handle of the selection: pressing scales or resizes instead of moving.
-    const int hoveredHandle = over && !m_panning && m_pressed == kNoEntity ? handleAt(scene, selected, point, canvas) : -1;
+    const int hoveredHandle =
+        over && !m_panning && m_pressed == kNoEntity ? handleAt(scene, selected, point, canvas) : -1;
     const auto handleCursor = [](int handle) {
         return handle == 0 || handle == 2 ? MOUSE_CURSOR_RESIZE_NWSE : MOUSE_CURSOR_RESIZE_NESW;
     };
@@ -621,8 +622,8 @@ void SceneView::draw(const Scene& scene, Rectangle viewport, EntityId selected, 
     }
 
     const Pose worldPose = scene.finalPose(scene.world());
-    const bool worldMoved = worldPose.position.x != 0.0f || worldPose.position.y != 0.0f || worldPose.rotation != 0.0f ||
-                            worldPose.scale.x != 1.0f || worldPose.scale.y != 1.0f;
+    const bool worldMoved = worldPose.position.x != 0.0f || worldPose.position.y != 0.0f ||
+                            worldPose.rotation != 0.0f || worldPose.scale.x != 1.0f || worldPose.scale.y != 1.0f;
     if (worldMoved || scene.isWorld(selected)) {
         drawWorldGizmo(worldPose, scene.isWorld(selected), px);
     }

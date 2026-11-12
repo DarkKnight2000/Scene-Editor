@@ -85,7 +85,8 @@ std::string debugScenes(const std::vector<ExportedScene>& scenes) {
 #include <math.h>
 
 const char *const debug_scene_names[SCENE_ID_COUNT] = {
-)" + names.str() + R"(};
+)" + names.str() +
+           R"(};
 
 static int bad_pose(ScenePose p) {
     return !(isfinite(p.position.x) && isfinite(p.position.y) && isfinite(p.rotation) && isfinite(p.scale.x) &&
@@ -148,7 +149,8 @@ static void draw_collider(ScenePose pose, SceneCollider collider, Color color) {
 
 int debug_check(const SceneManager *m) {
     int bad = 0;
-)" + check.str() + R"(    (void)m;
+)" + check.str() +
+           R"(    (void)m;
     (void)bad_pose;
     (void)bad_rect;
     return bad;
@@ -156,7 +158,8 @@ int debug_check(const SceneManager *m) {
 
 void debug_draw_colliders(const SceneManager *m, Color color) {
     switch (m->current) {
-)" + colliders.str() + R"(    default: break;
+)" + colliders.str() +
+           R"(    default: break;
     }
     (void)draw_collider;
     (void)color;
@@ -317,8 +320,8 @@ int main(int argc, char** argv) {
         return 1;
     }
     const std::string marker = kGeneratedMarker;
-    if (!write(debug / "debug_scenes.h", marker + kDebugHeader) || !write(debug / "debug_scenes.c", debugScenes(scenes)) ||
-        !write(debug / "debug_main.c", marker + kDebugMain)) {
+    if (!write(debug / "debug_scenes.h", marker + kDebugHeader) ||
+        !write(debug / "debug_scenes.c", debugScenes(scenes)) || !write(debug / "debug_main.c", marker + kDebugMain)) {
         return 1;
     }
     std::printf("debug files written to %s\n", debug.string().c_str());

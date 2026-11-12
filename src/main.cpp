@@ -1,5 +1,5 @@
-#include <raylib.h>
 #include <raygui.h>
+#include <raylib.h>
 
 #include <algorithm>
 #include <cmath>
@@ -140,7 +140,8 @@ void applyWindowConfig(const EditorConfig::Window& window) {
     const int height = std::min(window.height, monitorHeight);
     // At least part of the title bar must stay reachable.
     const int x = std::clamp(window.x, static_cast<int>(origin.x), static_cast<int>(origin.x) + monitorWidth - 100);
-    const int y = std::clamp(window.y, static_cast<int>(origin.y) + 30, static_cast<int>(origin.y) + monitorHeight - 100);
+    const int y =
+        std::clamp(window.y, static_cast<int>(origin.y) + 30, static_cast<int>(origin.y) + monitorHeight - 100);
     SetWindowSize(width, height);
     SetWindowPosition(x, y);
 }
@@ -257,7 +258,8 @@ Workspace::Exit runEditor(EditorConfig& config, const std::filesystem::path& con
         const Rectangle toolbar{0.0f, 0.0f, width, kToolbarHeight};
         const Rectangle tabBar{0.0f, kToolbarHeight, width, kTabBarHeight};
         const float panelsTop = kToolbarHeight + kTabBarHeight;
-        const Rectangle panels{kMargin, panelsTop, width - 2.0f * kMargin, height - panelsTop - kStatusBarHeight - kMargin};
+        const Rectangle panels{kMargin, panelsTop, width - 2.0f * kMargin,
+                               height - panelsTop - kStatusBarHeight - kMargin};
         const Rectangle statusBar{0.0f, height - kStatusBarHeight, width, kStatusBarHeight};
 
         ui::beginFrame();
@@ -291,8 +293,7 @@ Workspace::Exit runEditor(EditorConfig& config, const std::filesystem::path& con
 
         // Panels with controls draw last so their popups and tooltips overlap neighbouring panels.
         doc.detailsPanel.draw(layout.detailsContent(), doc.scene, doc.history, doc.selected);
-        doc.entitiesPanel.draw(layout.entitiesBounds(), layout.entitiesContent(), doc.scene, doc.history,
-                               doc.selected);
+        doc.entitiesPanel.draw(layout.entitiesBounds(), layout.entitiesContent(), doc.scene, doc.history, doc.selected);
         if (layout.logsOpen()) {
             logsPanel.draw(layout.logsBounds(), layout.logsContent());
         }

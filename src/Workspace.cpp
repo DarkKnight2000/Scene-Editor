@@ -159,7 +159,8 @@ void Workspace::drawToolbar(Rectangle bar) {
     x += 24.0f;
     const float nameWidth = std::min(ui::textWidth(theme::bold(), m_project.name.c_str(), theme::kFontSize), 220.0f);
     ui::pushClip({x, bar.y, nameWidth, bar.height});
-    ui::drawText(theme::bold(), m_project.name.c_str(), {x, cy - theme::kFontSize / 2.0f}, theme::kFontSize, theme::kText);
+    ui::drawText(theme::bold(), m_project.name.c_str(), {x, cy - theme::kFontSize / 2.0f}, theme::kFontSize,
+                 theme::kText);
     ui::popClip();
     x += nameWidth + theme::kSpace3;
     separator(x);
@@ -224,7 +225,8 @@ void Workspace::drawToolbar(Rectangle bar) {
     float rightWidth = 0.0f;
     std::vector<float> widths;
     for (const Action& action : actions) {
-        widths.push_back(ui::textWidth(theme::font(), action.label, theme::kFontSize) + 16.0f + 6.0f + 2.0f * theme::kSpace3);
+        widths.push_back(ui::textWidth(theme::font(), action.label, theme::kFontSize) + 16.0f + 6.0f +
+                         2.0f * theme::kSpace3);
         rightWidth += widths.back() + kGap;
     }
     float rx = bar.x + bar.width - theme::kSpace2 - rightWidth;
@@ -278,7 +280,8 @@ void Workspace::drawTabs(Rectangle bar) {
     float total = 0.0f;
     for (const auto& doc : m_docs) {
         titles.push_back(doc->displayName());
-        const float w = std::clamp(MeasureTextEx(font, titles.back().c_str(), fontSize, spacing).x + 52.0f, 100.0f, 260.0f);
+        const float w =
+            std::clamp(MeasureTextEx(font, titles.back().c_str(), fontSize, spacing).x + 52.0f, 100.0f, 260.0f);
         widths.push_back(w);
         total += w + kGap;
     }
@@ -356,7 +359,9 @@ void Workspace::drawTabs(Rectangle bar) {
 
         const Rectangle closeButton{tab.x + tab.width - 26.0f, tab.y + (tab.height - 20.0f) / 2.0f, 20.0f, 20.0f};
         ui::label({tab.x + 8.0f, tab.y, tab.width - 38.0f, tab.height}, titles[i].c_str(),
-                  isActive ? theme::kText : hot ? theme::kText : theme::kTextDim);
+                  isActive ? theme::kText
+                  : hot    ? theme::kText
+                           : theme::kTextDim);
         if (m_tabDragging) {
             continue; // no clicks or closing while another tab is being dragged
         }
@@ -404,11 +409,13 @@ void Workspace::drawTabs(Rectangle bar) {
     if (draggedIndex < m_docs.size()) {
         Rectangle floating = draggedTab;
         floating.x = std::clamp(mouse.x - m_tabGrabOffset, bar.x, bar.x + bar.width - floating.width);
-        ui::fill({floating.x - 1.0f, floating.y + 1.0f, floating.width + 2.0f, floating.height + 2.0f}, Fade(BLACK, 0.3f));
+        ui::fill({floating.x - 1.0f, floating.y + 1.0f, floating.width + 2.0f, floating.height + 2.0f},
+                 Fade(BLACK, 0.3f));
         ui::fill(floating, theme::kRaised);
-        ui::fill({floating.x + 8.0f, floating.y + floating.height - 2.0f, floating.width - 16.0f, 2.0f}, theme::kAccent, 1.0f);
-        ui::label({floating.x + 8.0f, floating.y, floating.width - 38.0f, floating.height}, titles[draggedIndex].c_str(),
-                  theme::kText);
+        ui::fill({floating.x + 8.0f, floating.y + floating.height - 2.0f, floating.width - 16.0f, 2.0f}, theme::kAccent,
+                 1.0f);
+        ui::label({floating.x + 8.0f, floating.y, floating.width - 38.0f, floating.height},
+                  titles[draggedIndex].c_str(), theme::kText);
     }
 }
 
@@ -686,7 +693,8 @@ void Workspace::drawConfirmCloseDialog() {
               ui::styleColor(TEXT_COLOR_NORMAL));
 
     const float by = box.y + box.height - 12.0f - kButtonHeight;
-    const bool save = ui::button({box.x + box.width - 12.0f - 110.0f, by, 110.0f, kButtonHeight}, "Save", ui::ButtonKind::Primary);
+    const bool save =
+        ui::button({box.x + box.width - 12.0f - 110.0f, by, 110.0f, kButtonHeight}, "Save", ui::ButtonKind::Primary);
     const bool discard = ui::button({box.x + box.width - 12.0f - 260.0f, by, 140.0f, kButtonHeight}, "Don't Save");
     if (ui::button({box.x + box.width - 12.0f - 370.0f, by, 100.0f, kButtonHeight}, "Cancel") ||
         IsKeyPressed(KEY_ESCAPE)) {
@@ -748,7 +756,8 @@ void Workspace::drawProjectSettingsDialog() {
         float width;
         float height;
     };
-    constexpr Preset presets[] = {{"1280x720", 1280, 720}, {"1920x1080", 1920, 1080}, {"640x360", 640, 360}, {"320x180", 320, 180}};
+    constexpr Preset presets[] = {
+        {"1280x720", 1280, 720}, {"1920x1080", 1920, 1080}, {"640x360", 640, 360}, {"320x180", 320, 180}};
     float px = fx;
     const float presetWidth = (fw - 3.0f * 6.0f) / 4.0f;
     for (const Preset& preset : presets) {
@@ -846,7 +855,8 @@ void Workspace::drawProjectSettingsDialog() {
     }
 
     const float by = box.y + box.height - 12.0f - kButtonHeight;
-    const bool save = ui::button({box.x + box.width - 12.0f - 120.0f, by, 120.0f, kButtonHeight}, "Save", ui::ButtonKind::Primary);
+    const bool save =
+        ui::button({box.x + box.width - 12.0f - 120.0f, by, 120.0f, kButtonHeight}, "Save", ui::ButtonKind::Primary);
     if (ui::button({box.x + box.width - 12.0f - 240.0f, by, 110.0f, kButtonHeight}, "Cancel") ||
         (IsKeyPressed(KEY_ESCAPE) && !ui::isTextEditing())) {
         close = true;
@@ -1026,8 +1036,7 @@ void Workspace::drawQuitDialog() {
                                                                  : (anyChecked ? "Save & Close" : "Close"),
                                         ui::ButtonKind::Primary) ||
                              IsKeyPressed(KEY_ENTER);
-    const bool discard =
-        ui::button({box.x + box.width - 12.0f - 300.0f, by, 140.0f, kButtonHeight}, "Don't Save");
+    const bool discard = ui::button({box.x + box.width - 12.0f - 300.0f, by, 140.0f, kButtonHeight}, "Don't Save");
     if (ui::button({box.x + box.width - 12.0f - 410.0f, by, 100.0f, kButtonHeight}, "Cancel") ||
         IsKeyPressed(KEY_ESCAPE)) {
         cancel = true;

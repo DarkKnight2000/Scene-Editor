@@ -65,7 +65,8 @@ void DetailsPanel::draw(Rectangle content, Scene& scene, History& history, Entit
     bool duplicateRequested = false;
     Entity& entity = scene.get(selected);
     std::string& name = entity.name;
-    GuiDrawIcon(entityIcon(scene, selected), static_cast<int>(x + 12.0f), static_cast<int>(y + 4.0f), 1, theme::kAccentHover);
+    GuiDrawIcon(entityIcon(scene, selected), static_cast<int>(x + 12.0f), static_cast<int>(y + 4.0f), 1,
+                theme::kAccentHover);
     if (isRoot) {
         ui::drawText(theme::bold(), name.c_str(), {x + 36.0f, y + (ui::kFieldHeight - theme::kFontSize) / 2.0f},
                      theme::kFontSize, theme::kText);
@@ -106,8 +107,8 @@ void DetailsPanel::draw(Rectangle content, Scene& scene, History& history, Entit
         }
 
         const int iconY = static_cast<int>(header.y + (kHeaderHeight - 16.0f) / 2.0f);
-        GuiDrawIcon(m_collapsed[i] ? ICON_ARROW_RIGHT_FILL : ICON_ARROW_DOWN_FILL, static_cast<int>(header.x + 6.0f), iconY,
-                    1, theme::kTextFaint);
+        GuiDrawIcon(m_collapsed[i] ? ICON_ARROW_RIGHT_FILL : ICON_ARROW_DOWN_FILL, static_cast<int>(header.x + 6.0f),
+                    iconY, 1, theme::kTextFaint);
         GuiDrawIcon(type.icon, static_cast<int>(header.x + 26.0f), iconY, 1, theme::kTextDim);
         ui::drawText(theme::bold(), type.name, {header.x + 48.0f, header.y + (kHeaderHeight - theme::kFontSize) / 2.0f},
                      theme::kFontSize, theme::kText);
@@ -188,7 +189,8 @@ int DetailsPanel::drawAddMenu(Rectangle anchor, Rectangle content, const Entity&
     }
     m_addMenuRect = menu;
 
-    ui::fill({menu.x - 2.0f, menu.y, menu.width + 4.0f, menu.height + 4.0f}, Fade(BLACK, 0.25f), theme::kPanelRadius + 2.0f);
+    ui::fill({menu.x - 2.0f, menu.y, menu.width + 4.0f, menu.height + 4.0f}, Fade(BLACK, 0.25f),
+             theme::kPanelRadius + 2.0f);
     ui::fill(menu, theme::kRaised, theme::kPanelRadius);
     ui::outline(menu, theme::kBorder, theme::kPanelRadius);
 
@@ -206,8 +208,8 @@ int DetailsPanel::drawAddMenu(Rectangle anchor, Rectangle content, const Entity&
             ui::fill(item, theme::kAccent);
         }
         const Color text = hot ? WHITE : theme::kText;
-        GuiDrawIcon(type.icon, static_cast<int>(item.x + 8.0f), static_cast<int>(item.y + (kMenuItemHeight - 16.0f) / 2.0f),
-                    1, text);
+        GuiDrawIcon(type.icon, static_cast<int>(item.x + 8.0f),
+                    static_cast<int>(item.y + (kMenuItemHeight - 16.0f) / 2.0f), 1, text);
         ui::label({item.x + 32.0f, item.y, item.width - 40.0f, item.height}, type.name, text);
         if (ui::clicked(item)) {
             chosen = available[i];

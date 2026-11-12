@@ -21,7 +21,7 @@ private:
         bool valid = false;
         EntityId origin = kNoEntity;
         EntityId before = kNoEntity; // kNoEntity = last among the siblings
-        bool intoRow = false;             // highlight `rowRect` instead of drawing a line
+        bool intoRow = false;        // highlight `rowRect` instead of drawing a line
         Rectangle rowRect{};
         Vector2 lineStart{};
         float lineEnd = 0.0f;

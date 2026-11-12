@@ -100,8 +100,7 @@ bool exportScene(const Scene& scene, const std::string& sceneName, const std::fi
 // only that mode's code is exported. With physics enabled, the runtime includes Box2D
 // (SCENE_PHYSICS 1). `entityTypes` are the entity struct types the scenes use.
 bool writeSceneCommon(const std::filesystem::path& outDir, const DisplaySettings& display,
-                      const PhysicsSettings& physics, const std::set<EntityFields>& entityTypes,
-                      std::string& error);
+                      const PhysicsSettings& physics, const std::set<EntityFields>& entityTypes, std::string& error);
 
 // Writes <outDir>/generated/scene_manager.h and .c: the SceneId enum and the SceneManager, in the
 // order given, and SCENE_ID_START, the scene the game starts in: `startScene` (a scene name),

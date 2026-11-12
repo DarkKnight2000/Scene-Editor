@@ -35,8 +35,10 @@ public:
             m_reader.join();
         }
 #ifdef _WIN32
-        if (m_process != nullptr) CloseHandle(m_process);
-        if (m_job != nullptr) CloseHandle(m_job);
+        if (m_process != nullptr)
+            CloseHandle(m_process);
+        if (m_job != nullptr)
+            CloseHandle(m_job);
 #endif
     }
 
@@ -115,7 +117,8 @@ bool ChildProcess::start(const std::string& commandLine, const std::filesystem::
         return false;
     }
     SetHandleInformation(readPipe, HANDLE_FLAG_INHERIT, 0); // only the child's end is inherited
-    HANDLE input = CreateFileW(L"NUL", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, &inherit, OPEN_EXISTING, 0, nullptr);
+    HANDLE input =
+        CreateFileW(L"NUL", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, &inherit, OPEN_EXISTING, 0, nullptr);
 
     // Closing the job (or TerminateJobObject) ends the program and everything it started.
     m_job = CreateJobObjectW(nullptr, nullptr);
@@ -133,8 +136,9 @@ bool ChildProcess::start(const std::string& commandLine, const std::filesystem::
     std::wstring command = widen(commandLine);
     const std::wstring directory = dir.wstring();
     // No console window; suspended until it is in the job, so nothing it starts escapes.
-    const BOOL created = CreateProcessW(nullptr, command.data(), nullptr, nullptr, TRUE, CREATE_NO_WINDOW | CREATE_SUSPENDED,
-                                        nullptr, directory.c_str(), &startup, &info);
+    const BOOL created =
+        CreateProcessW(nullptr, command.data(), nullptr, nullptr, TRUE, CREATE_NO_WINDOW | CREATE_SUSPENDED, nullptr,
+                       directory.c_str(), &startup, &info);
     CloseHandle(writePipe); // the child holds its own copy; EOF once it (and its children) exit
     if (input != INVALID_HANDLE_VALUE) {
         CloseHandle(input);

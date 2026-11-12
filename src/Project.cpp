@@ -135,7 +135,8 @@ std::filesystem::path Project::box2dPath() const {
 }
 
 std::filesystem::path Project::exportPath() const {
-    const std::filesystem::path dir = fromUtf8(exportSettings.folder.empty() ? kDefaultExportFolder : exportSettings.folder);
+    const std::filesystem::path dir =
+        fromUtf8(exportSettings.folder.empty() ? kDefaultExportFolder : exportSettings.folder);
     return dir.is_absolute() ? dir : (root() / dir).lexically_normal();
 }
 
@@ -223,8 +224,8 @@ bool loadProject(const std::filesystem::path& path, Project& project, std::strin
         PhysicsSettings& physics = loaded.physics;
         physics.enabled = p->value("enabled", physics.enabled);
         physics.pixelsPerMeter = std::clamp(p->value("pixelsPerMeter", physics.pixelsPerMeter), 0.001f, 100000.0f);
-        if (const auto g = p->find("gravity"); g != p->end() && g->is_array() && g->size() == 2 && (*g)[0].is_number() &&
-                                              (*g)[1].is_number()) {
+        if (const auto g = p->find("gravity");
+            g != p->end() && g->is_array() && g->size() == 2 && (*g)[0].is_number() && (*g)[1].is_number()) {
             physics.gravityX = (*g)[0].get<float>();
             physics.gravityY = (*g)[1].get<float>();
         }
@@ -292,7 +293,8 @@ ProjectSession loadProjectSession(const Project& project) {
         for (const json& entry : *open) {
             if (entry.is_string()) {
                 const std::filesystem::path stored = fromUtf8(entry.get<std::string>());
-                session.openScenes.push_back(stored.is_absolute() ? stored : (project.root() / stored).lexically_normal());
+                session.openScenes.push_back(stored.is_absolute() ? stored
+                                                                  : (project.root() / stored).lexically_normal());
             }
         }
     }

@@ -57,17 +57,14 @@ void EditorLayout::update(Rectangle area, bool allowInput) {
 
     if (m_active != Splitter::None) {
         switch (m_active) {
-        case Splitter::Left:
-            m_leftWidth = mouse.x - m_grabOffset - m_area.x;
-            break;
+        case Splitter::Left: m_leftWidth = mouse.x - m_grabOffset - m_area.x; break;
         case Splitter::Right:
             m_rightWidth = (m_area.x + m_area.width) - (mouse.x - m_grabOffset) - kSplitterSize;
             break;
         case Splitter::Logs:
             m_logsHeight = (m_area.y + m_area.height) - (mouse.y - m_grabOffset) - kSplitterSize;
             break;
-        case Splitter::None:
-            break;
+        case Splitter::None: break;
         }
         clampSizes();
         computeRects();
@@ -98,8 +95,9 @@ void EditorLayout::draw() const {
     const Splitter highlight = (m_active != Splitter::None) ? m_active : m_hovered;
     if (highlight != Splitter::None) {
         const Rectangle r = splitterRect(highlight);
-        const Rectangle line = highlight == Splitter::Logs ? Rectangle{r.x, r.y + r.height / 2.0f - 1.0f, r.width, 2.0f}
-                                                           : Rectangle{r.x + r.width / 2.0f - 1.0f, r.y, 2.0f, r.height};
+        const Rectangle line = highlight == Splitter::Logs
+                                   ? Rectangle{r.x, r.y + r.height / 2.0f - 1.0f, r.width, 2.0f}
+                                   : Rectangle{r.x + r.width / 2.0f - 1.0f, r.y, 2.0f, r.height};
         DrawRectangleRec(line, Fade(theme::kAccent, m_active != Splitter::None ? 1.0f : 0.6f));
     }
 }
@@ -112,14 +110,10 @@ Rectangle EditorLayout::contentOf(Rectangle panel) {
 
 Rectangle EditorLayout::splitterRect(Splitter s) const {
     switch (s) {
-    case Splitter::Left:
-        return {m_entities.x + m_entities.width, m_area.y, kSplitterSize, m_area.height};
-    case Splitter::Right:
-        return {m_details.x - kSplitterSize, m_area.y, kSplitterSize, m_area.height};
-    case Splitter::Logs:
-        return {m_scene.x, m_scene.y + m_scene.height, m_scene.width, kSplitterSize};
-    case Splitter::None:
-        break;
+    case Splitter::Left: return {m_entities.x + m_entities.width, m_area.y, kSplitterSize, m_area.height};
+    case Splitter::Right: return {m_details.x - kSplitterSize, m_area.y, kSplitterSize, m_area.height};
+    case Splitter::Logs: return {m_scene.x, m_scene.y + m_scene.height, m_scene.width, kSplitterSize};
+    case Splitter::None: break;
     }
     return {};
 }

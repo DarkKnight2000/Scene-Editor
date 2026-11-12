@@ -257,9 +257,8 @@ void History::apply(Scene& scene, const Step& step, bool undo, EntityId& selecte
     for (const Target& t : targets) {
         byIndex.push_back(&t);
     }
-    std::sort(byIndex.begin(), byIndex.end(), [](const Target* a, const Target* b) {
-        return a->state.value("index", 0) < b->state.value("index", 0);
-    });
+    std::sort(byIndex.begin(), byIndex.end(),
+              [](const Target* a, const Target* b) { return a->state.value("index", 0) < b->state.value("index", 0); });
     for (const Target* t : byIndex) {
         scene.setOrderIndex(t->entity, t->state.value("index", 0));
     }

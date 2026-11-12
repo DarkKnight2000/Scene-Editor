@@ -89,8 +89,9 @@ void LogsPanel::draw(Rectangle panel, Rectangle content) {
         const LogEntry& entry = entries[static_cast<std::size_t>(i)];
         const Color color = levelColor(entry.level);
         const float textY = y + (kLineHeight - theme::kFontSize) / 2.0f;
-        GuiDrawIcon(levelIcon(entry.level), static_cast<int>(view.x + 10.0f), static_cast<int>(y + (kLineHeight - 16.0f) / 2.0f),
-                    1, entry.level == LogLevel::Info ? theme::kTextFaint : color);
+        GuiDrawIcon(levelIcon(entry.level), static_cast<int>(view.x + 10.0f),
+                    static_cast<int>(y + (kLineHeight - 16.0f) / 2.0f), 1,
+                    entry.level == LogLevel::Info ? theme::kTextFaint : color);
         ui::drawText(theme::mono(), entry.time.c_str(), {view.x + 34.0f, textY}, theme::kFontSize, theme::kTextFaint);
         ui::drawText(theme::font(), shorten(entry.text).c_str(), {view.x + 110.0f, textY}, theme::kFontSize, color);
     }
@@ -98,8 +99,8 @@ void LogsPanel::draw(Rectangle panel, Rectangle content) {
 
     // Clear button in the header.
     const float size = 24.0f;
-    const Rectangle clearButton{panel.x + panel.width - size - 6.0f, panel.y + (EditorLayout::kHeaderHeight - size) / 2.0f,
-                                size, size};
+    const Rectangle clearButton{panel.x + panel.width - size - 6.0f,
+                                panel.y + (EditorLayout::kHeaderHeight - size) / 2.0f, size, size};
     if (!entries.empty()) {
         if (ui::iconButton(clearButton, ICON_BIN, theme::kError)) {
             clearLog();
@@ -150,8 +151,9 @@ void LogsPanel::drawStatusBar(Rectangle bar, bool& open) {
         ui::pushClip({bar.x, bar.y, std::max(0.0f, maxWidth), bar.height});
         GuiDrawIcon(levelIcon(last.level), static_cast<int>(bar.x + theme::kSpace3), static_cast<int>(cy - 8.0f), 1,
                     last.level == LogLevel::Info ? theme::kTextFaint : levelColor(last.level));
-        ui::drawText(theme::font(), shorten(last.text).c_str(), {bar.x + theme::kSpace3 + 24.0f, cy - theme::kFontSize / 2.0f},
-                     theme::kFontSize, last.level == LogLevel::Info ? theme::kTextDim : levelColor(last.level));
+        ui::drawText(theme::font(), shorten(last.text).c_str(),
+                     {bar.x + theme::kSpace3 + 24.0f, cy - theme::kFontSize / 2.0f}, theme::kFontSize,
+                     last.level == LogLevel::Info ? theme::kTextDim : levelColor(last.level));
         ui::popClip();
     }
 

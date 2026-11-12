@@ -106,10 +106,10 @@ void applyStyle() {
         int property;
         Color color;
     } colors[] = {
-        {BORDER_COLOR_NORMAL, kBorder},       {BASE_COLOR_NORMAL, kField},         {TEXT_COLOR_NORMAL, kText},
-        {BORDER_COLOR_FOCUSED, kAccent},      {BASE_COLOR_FOCUSED, kFieldHover},   {TEXT_COLOR_FOCUSED, WHITE},
-        {BORDER_COLOR_PRESSED, kAccent},      {BASE_COLOR_PRESSED, kAccentPressed}, {TEXT_COLOR_PRESSED, WHITE},
-        {BORDER_COLOR_DISABLED, kBorder},     {BASE_COLOR_DISABLED, kPanel},       {TEXT_COLOR_DISABLED, kTextFaint},
+        {BORDER_COLOR_NORMAL, kBorder},   {BASE_COLOR_NORMAL, kField},          {TEXT_COLOR_NORMAL, kText},
+        {BORDER_COLOR_FOCUSED, kAccent},  {BASE_COLOR_FOCUSED, kFieldHover},    {TEXT_COLOR_FOCUSED, WHITE},
+        {BORDER_COLOR_PRESSED, kAccent},  {BASE_COLOR_PRESSED, kAccentPressed}, {TEXT_COLOR_PRESSED, WHITE},
+        {BORDER_COLOR_DISABLED, kBorder}, {BASE_COLOR_DISABLED, kPanel},        {TEXT_COLOR_DISABLED, kTextFaint},
     };
     for (const auto& c : colors) {
         GuiSetStyle(DEFAULT, c.property, rgba(c.color));
@@ -146,14 +146,16 @@ void loadFonts() {
     g_font = loadFont(findFont({"Inter-Regular.ttf", "Inter-Regular.otf", "Inter-Regular-slnt=0.ttf", "segoeui.ttf",
                                 "NotoSans-Regular.ttf", "DejaVuSans.ttf", "Roboto-Regular.ttf", "arial.ttf"}),
                       kFontSize);
-    g_bold = loadFont(findFont({"Inter-SemiBold.ttf", "Inter-SemiBold.otf", "Inter-SemiBold-slnt=0.ttf", "Inter-Bold.ttf",
-                                "Inter-Bold-slnt=0.ttf", "seguisb.ttf", "segoeuib.ttf", "NotoSans-SemiBold.ttf",
-                                "NotoSans-Bold.ttf", "DejaVuSans-Bold.ttf", "Roboto-Medium.ttf", "arialbd.ttf"}),
-                      kFontSize);
-    g_title = loadFont(findFont({"Inter-SemiBold.ttf", "Inter-SemiBold.otf", "Inter-SemiBold-slnt=0.ttf", "Inter-Bold.ttf",
-                                 "Inter-Bold-slnt=0.ttf", "seguisb.ttf", "segoeuib.ttf", "NotoSans-SemiBold.ttf",
-                                 "NotoSans-Bold.ttf", "DejaVuSans-Bold.ttf", "Roboto-Medium.ttf", "arialbd.ttf"}),
-                       kTitleFontSize);
+    g_bold =
+        loadFont(findFont({"Inter-SemiBold.ttf", "Inter-SemiBold.otf", "Inter-SemiBold-slnt=0.ttf", "Inter-Bold.ttf",
+                           "Inter-Bold-slnt=0.ttf", "seguisb.ttf", "segoeuib.ttf", "NotoSans-SemiBold.ttf",
+                           "NotoSans-Bold.ttf", "DejaVuSans-Bold.ttf", "Roboto-Medium.ttf", "arialbd.ttf"}),
+                 kFontSize);
+    g_title =
+        loadFont(findFont({"Inter-SemiBold.ttf", "Inter-SemiBold.otf", "Inter-SemiBold-slnt=0.ttf", "Inter-Bold.ttf",
+                           "Inter-Bold-slnt=0.ttf", "seguisb.ttf", "segoeuib.ttf", "NotoSans-SemiBold.ttf",
+                           "NotoSans-Bold.ttf", "DejaVuSans-Bold.ttf", "Roboto-Medium.ttf", "arialbd.ttf"}),
+                 kTitleFontSize);
     g_mono = loadFont(findFont({"CascadiaMono.ttf", "CascadiaCode.ttf", "JetBrainsMono-Regular.ttf", "consola.ttf",
                                 "DejaVuSansMono.ttf", "RobotoMono-Regular.ttf"}),
                       kFontSize);

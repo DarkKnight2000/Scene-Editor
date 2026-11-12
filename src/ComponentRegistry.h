@@ -23,8 +23,8 @@ enum class ComponentScope { World, UI };
 struct ComponentType {
     const char* name;
     const char* key; // stable identifier used in scene files
-    int icon;       // raygui icon id
-    bool removable; // core components (Transform, UIRectTransform) can't be removed or added
+    int icon;        // raygui icon id
+    bool removable;  // core components (Transform, UIRectTransform) can't be removed or added
     ComponentScope scope;
 
     bool (*has)(const Entity&);

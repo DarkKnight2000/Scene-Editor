@@ -53,7 +53,7 @@ struct ColliderComponent {
     Vector2 size{64.0f, 64.0f};
     float radius = 32.0f;
     bool isTrigger = false;
-    float density = 1.0f;     // kg per square metre
+    float density = 1.0f; // kg per square metre
     float friction = 0.6f;
     float restitution = 0.0f; // bounciness, 0..1
 };
@@ -81,9 +81,9 @@ struct RigidbodyComponent {
 //   Jump buffer: a jump pressed just before landing happens on landing.
 //   Jump cut: releasing jump early ends the jump lower (variable jump height).
 struct PlatformerControllerComponent {
-    float moveSpeed = 300.0f;    // per second
+    float moveSpeed = 300.0f;     // per second
     float acceleration = 2400.0f; // per second squared, on the ground
-    float airControl = 0.6f;     // share of the acceleration in the air (0..1)
+    float airControl = 0.6f;      // share of the acceleration in the air (0..1)
     float jumpHeight = 120.0f;
     float coyoteTime = 0.1f;     // seconds
     float jumpBuffer = 0.12f;    // seconds

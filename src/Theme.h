@@ -40,7 +40,7 @@ inline constexpr float kSpace1 = 4.0f;
 inline constexpr float kSpace2 = 8.0f;
 inline constexpr float kSpace3 = 12.0f;
 inline constexpr float kSpace4 = 16.0f;
-inline constexpr float kRadius = 4.0f;   // controls
+inline constexpr float kRadius = 4.0f; // controls
 inline constexpr float kPanelRadius = 6.0f;
 
 // Text sizes (logical pixels).
@@ -57,10 +57,10 @@ float uiScale();
 // Changes the UI scale (clamped to 0.75..2) and reloads the fonts at the new size.
 void setUiScale(float scale);
 
-Font font();     // UI text
-Font bold();     // headings and captions
-Font mono();     // numbers and logs
-Font title();    // big headings (kTitleFontSize)
+Font font();      // UI text
+Font bold();      // headings and captions
+Font mono();      // numbers and logs
+Font title();     // big headings (kTitleFontSize)
 float fontSize(); // kFontSize
 
 // Wrap each frame's drawing (after BeginDrawing, before EndDrawing).

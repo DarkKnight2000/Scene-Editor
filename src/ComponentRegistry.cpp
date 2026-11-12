@@ -40,8 +40,8 @@ void read(const json& j, const char* key, bool& out) {
 }
 
 void read(const json& j, const char* key, Vector2& out) {
-    if (const auto it = j.find(key); it != j.end() && it->is_array() && it->size() == 2 && (*it)[0].is_number() &&
-                                     (*it)[1].is_number()) {
+    if (const auto it = j.find(key);
+        it != j.end() && it->is_array() && it->size() == 2 && (*it)[0].is_number() && (*it)[1].is_number()) {
         out = {(*it)[0].get<float>(), (*it)[1].get<float>()};
     }
 }
@@ -194,12 +194,8 @@ void fromJson(const json& j, PlatformerControllerComponent& p) {
 }
 
 json toJson(const UIRectTransformComponent& t) {
-    return {{"anchorMin", toJson(t.anchorMin)},
-            {"anchorMax", toJson(t.anchorMax)},
-            {"pivot", toJson(t.pivot)},
-            {"position", toJson(t.position)},
-            {"size", toJson(t.size)},
-            {"singleAnchor", t.singleAnchor}};
+    return {{"anchorMin", toJson(t.anchorMin)}, {"anchorMax", toJson(t.anchorMax)}, {"pivot", toJson(t.pivot)},
+            {"position", toJson(t.position)},   {"size", toJson(t.size)},           {"singleAnchor", t.singleAnchor}};
 }
 
 void fromJson(const json& j, UIRectTransformComponent& t) {
@@ -426,22 +422,14 @@ struct AnchorPreset {
     Vector2 anchorMax;
 };
 constexpr AnchorPreset kAnchorPresets[] = {
-    {"Top Left", {0.0f, 0.0f}, {0.0f, 0.0f}},
-    {"Top", {0.5f, 0.0f}, {0.5f, 0.0f}},
-    {"Top Right", {1.0f, 0.0f}, {1.0f, 0.0f}},
-    {"Left", {0.0f, 0.5f}, {0.0f, 0.5f}},
-    {"Center", {0.5f, 0.5f}, {0.5f, 0.5f}},
-    {"Right", {1.0f, 0.5f}, {1.0f, 0.5f}},
-    {"Bottom Left", {0.0f, 1.0f}, {0.0f, 1.0f}},
-    {"Bottom", {0.5f, 1.0f}, {0.5f, 1.0f}},
-    {"Bottom Right", {1.0f, 1.0f}, {1.0f, 1.0f}},
-    {"Stretch Top", {0.0f, 0.0f}, {1.0f, 0.0f}},
-    {"Stretch Middle", {0.0f, 0.5f}, {1.0f, 0.5f}},
-    {"Stretch Bottom", {0.0f, 1.0f}, {1.0f, 1.0f}},
-    {"Stretch Left", {0.0f, 0.0f}, {0.0f, 1.0f}},
-    {"Stretch Center", {0.5f, 0.0f}, {0.5f, 1.0f}},
-    {"Stretch Right", {1.0f, 0.0f}, {1.0f, 1.0f}},
-    {"Stretch All", {0.0f, 0.0f}, {1.0f, 1.0f}},
+    {"Top Left", {0.0f, 0.0f}, {0.0f, 0.0f}},       {"Top", {0.5f, 0.0f}, {0.5f, 0.0f}},
+    {"Top Right", {1.0f, 0.0f}, {1.0f, 0.0f}},      {"Left", {0.0f, 0.5f}, {0.0f, 0.5f}},
+    {"Center", {0.5f, 0.5f}, {0.5f, 0.5f}},         {"Right", {1.0f, 0.5f}, {1.0f, 0.5f}},
+    {"Bottom Left", {0.0f, 1.0f}, {0.0f, 1.0f}},    {"Bottom", {0.5f, 1.0f}, {0.5f, 1.0f}},
+    {"Bottom Right", {1.0f, 1.0f}, {1.0f, 1.0f}},   {"Stretch Top", {0.0f, 0.0f}, {1.0f, 0.0f}},
+    {"Stretch Middle", {0.0f, 0.5f}, {1.0f, 0.5f}}, {"Stretch Bottom", {0.0f, 1.0f}, {1.0f, 1.0f}},
+    {"Stretch Left", {0.0f, 0.0f}, {0.0f, 1.0f}},   {"Stretch Center", {0.5f, 0.0f}, {0.5f, 1.0f}},
+    {"Stretch Right", {1.0f, 0.0f}, {1.0f, 1.0f}},  {"Stretch All", {0.0f, 0.0f}, {1.0f, 1.0f}},
 };
 constexpr int kCustomPreset = static_cast<int>(std::size(kAnchorPresets));
 
@@ -479,7 +467,8 @@ void drawUIRectTransform(Scene& scene, Entity& e, ui::PropertyGrid& grid) {
     int current = kCustomPreset;
     for (int i = 0; i < kCustomPreset; ++i) {
         labels.push_back(kAnchorPresets[i].label);
-        if (sameVector(t.anchorMin, kAnchorPresets[i].anchorMin) && sameVector(t.anchorMax, kAnchorPresets[i].anchorMax)) {
+        if (sameVector(t.anchorMin, kAnchorPresets[i].anchorMin) &&
+            sameVector(t.anchorMax, kAnchorPresets[i].anchorMax)) {
             current = i;
         }
     }
@@ -516,8 +505,9 @@ void drawUIRectTransform(Scene& scene, Entity& e, ui::PropertyGrid& grid) {
     const Color dim = ui::styleColor(TEXT_COLOR_DISABLED);
     if (const Entity* parent = scene.find(e.parent); parent != nullptr && parent->uiLinearLayout) {
         ui::label(grid.row(""),
-                  parent->uiLinearLayout->direction == LayoutDirection::Horizontal ? "Offset X: set by the parent's layout"
-                                                                                  : "Offset Y: set by the parent's layout",
+                  parent->uiLinearLayout->direction == LayoutDirection::Horizontal
+                      ? "Offset X: set by the parent's layout"
+                      : "Offset Y: set by the parent's layout",
                   dim);
     }
     ui::label(grid.row("At design"), TextFormat("%.0f, %.0f   %.0f x %.0f", r.x, r.y, r.width, r.height), dim, true);
@@ -589,19 +579,22 @@ constexpr ComponentType makeType(const char* name, const char* key, int icon, bo
 }
 
 const std::array kTypes{
-    makeType<&Entity::transform>("Transform", "transform", ICON_CURSOR_MOVE, false, ComponentScope::World, drawTransform),
+    makeType<&Entity::transform>("Transform", "transform", ICON_CURSOR_MOVE, false, ComponentScope::World,
+                                 drawTransform),
     makeType<&Entity::sprite>("Sprite", "sprite", ICON_FILETYPE_IMAGE, true, ComponentScope::World, drawSprite),
     makeType<&Entity::collider>("Collider", "collider", ICON_BOX_CORNERS_BIG, true, ComponentScope::World,
                                 drawCollider),
-    makeType<&Entity::rigidbody>("Rigidbody", "rigidbody", ICON_PLAYER_JUMP, true, ComponentScope::World, drawRigidbody),
+    makeType<&Entity::rigidbody>("Rigidbody", "rigidbody", ICON_PLAYER_JUMP, true, ComponentScope::World,
+                                 drawRigidbody),
     makeType<&Entity::platformer>("Platformer Controller", "platformer", ICON_PLAYER, true, ComponentScope::World,
                                   drawPlatformer),
     makeType<&Entity::rectTransform>("UI Rect Transform", "uiRectTransform", ICON_BOX_CENTER, false, ComponentScope::UI,
                                      drawUIRectTransform),
-    makeType<&Entity::uiRectangle>("UI Rectangle", "uiRectangle", ICON_WINDOW, true, ComponentScope::UI, drawUIRectangle),
+    makeType<&Entity::uiRectangle>("UI Rectangle", "uiRectangle", ICON_WINDOW, true, ComponentScope::UI,
+                                   drawUIRectangle),
     makeType<&Entity::uiLabel>("UI Label", "uiLabel", ICON_TEXT_A, true, ComponentScope::UI, drawUILabel),
-    makeType<&Entity::uiLinearLayout>("UI Linear Layout", "uiLinearLayout", ICON_VERTICAL_BARS, true, ComponentScope::UI,
-                                      drawUILinearLayout),
+    makeType<&Entity::uiLinearLayout>("UI Linear Layout", "uiLinearLayout", ICON_VERTICAL_BARS, true,
+                                      ComponentScope::UI, drawUILinearLayout),
 };
 
 } // namespace

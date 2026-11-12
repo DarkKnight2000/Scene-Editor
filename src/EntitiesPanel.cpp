@@ -42,13 +42,15 @@ void EntitiesPanel::draw(Rectangle panel, Rectangle content, Scene& scene, Histo
     // With the Canvas or a UI element selected it adds a UI element inside the selection;
     // otherwise an entity under the World.
     const float pad = (kHeaderHeight - kAddButtonSize) / 2.0f;
-    const Rectangle addBounds{panel.x + panel.width - kAddButtonSize - 6.0f, panel.y + pad, kAddButtonSize, kAddButtonSize};
+    const Rectangle addBounds{panel.x + panel.width - kAddButtonSize - 6.0f, panel.y + pad, kAddButtonSize,
+                              kAddButtonSize};
     const bool addUI = scene.contains(selected) && scene.isUI(selected);
     if (plusButton(addBounds, addUI ? "Add UI element inside the selection" : "Add entity")) {
         selected = addUI ? history.createUIElement(scene, selected) : history.createEntity(scene);
         // Scroll just enough to show the new row.
         const std::vector<HierarchyRow> rows = scene.hierarchy();
-        const auto it = std::find_if(rows.begin(), rows.end(), [&](const HierarchyRow& r) { return r.entity == selected; });
+        const auto it =
+            std::find_if(rows.begin(), rows.end(), [&](const HierarchyRow& r) { return r.entity == selected; });
         const float rowTop = kRowHeight * static_cast<float>(it - rows.begin());
         m_scroll.y = std::clamp(m_scroll.y, std::min(-rowTop, content.height - kRowHeight - rowTop), -rowTop);
     }
@@ -120,8 +122,7 @@ void EntitiesPanel::drawList(Rectangle content, Scene& scene, EntityId& selected
     for (std::size_t i = 0; i < rows.size(); ++i) {
         const EntityId entity = rows[i].entity;
         const float indent = kIndent * static_cast<float>(rows[i].depth);
-        const Rectangle row{view.x, view.y + m_scroll.y + kRowHeight * static_cast<float>(i), view.width,
-                            kRowHeight};
+        const Rectangle row{view.x, view.y + m_scroll.y + kRowHeight * static_cast<float>(i), view.width, kRowHeight};
         const auto depth = static_cast<std::size_t>(rows[i].depth);
         parentBottom.resize(depth + 1);
         parentBottom[depth] = row.y + kRowHeight;
@@ -151,8 +152,9 @@ void EntitiesPanel::drawList(Rectangle content, Scene& scene, EntityId& selected
         GuiDrawIcon(entityIcon(scene, entity), static_cast<int>(row.x + indent) + 8,
                     static_cast<int>(row.y + (kRowHeight - 16.0f) / 2.0f), 1, iconColor);
         const std::string& name = scene.get(entity).name;
-        ui::drawText(theme::font(), name.c_str(), {row.x + indent + 32.0f, row.y + (kRowHeight - theme::kFontSize) / 2.0f},
-                     theme::kFontSize, textColor);
+        ui::drawText(theme::font(), name.c_str(),
+                     {row.x + indent + 32.0f, row.y + (kRowHeight - theme::kFontSize) / 2.0f}, theme::kFontSize,
+                     textColor);
     }
 
     // Drop indicator: a line between rows, or an outline around the new parent.
@@ -246,8 +248,8 @@ void EntitiesPanel::drawDragGhost(const Scene& scene, Vector2 mouse) const {
 
     ui::fill({box.x - 1.0f, box.y + 1.0f, box.width + 2.0f, box.height + 2.0f}, Fade(BLACK, 0.3f));
     ui::fill(box, theme::kAccent);
-    GuiDrawIcon(entityIcon(scene, m_pressed), static_cast<int>(box.x + 8.0f), static_cast<int>(box.y + (kRowHeight - 16.0f) / 2.0f), 1,
-                WHITE);
+    GuiDrawIcon(entityIcon(scene, m_pressed), static_cast<int>(box.x + 8.0f),
+                static_cast<int>(box.y + (kRowHeight - 16.0f) / 2.0f), 1, WHITE);
     ui::drawText(theme::font(), name, {box.x + 30.0f, box.y + (kRowHeight - theme::kFontSize) / 2.0f}, theme::kFontSize,
                  WHITE);
 }

@@ -152,14 +152,14 @@ namespace {
 // health_bar). Not a keyword, and not starting with a digit.
 std::string fieldIdentifier(const std::string& name) {
     static const std::unordered_set<std::string> keywords{
-        "auto",     "break",   "case",     "char",     "const",    "continue",      "default",     "do",
-        "double",   "else",    "enum",     "extern",   "float",    "for",           "goto",        "if",
-        "inline",   "int",     "long",     "register", "restrict", "return",        "short",       "signed",
-        "sizeof",   "static",  "struct",   "switch",   "typedef",  "union",         "unsigned",    "void",
-        "volatile", "while",   "bool",     "true",     "false",    "asm",           "alignas",     "alignof",
-        "noreturn", "static_assert", "thread_local"};
+        "auto",   "break",    "case",     "char",     "const",    "continue",      "default",     "do",     "double",
+        "else",   "enum",     "extern",   "float",    "for",      "goto",          "if",          "inline", "int",
+        "long",   "register", "restrict", "return",   "short",    "signed",        "sizeof",      "static", "struct",
+        "switch", "typedef",  "union",    "unsigned", "void",     "volatile",      "while",       "bool",   "true",
+        "false",  "asm",      "alignas",  "alignof",  "noreturn", "static_assert", "thread_local"};
     std::string id = sceneIdentifier(name);
-    std::transform(id.begin(), id.end(), id.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    std::transform(id.begin(), id.end(), id.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     if (std::isdigit(static_cast<unsigned char>(id[0]))) {
         id = "e_" + id;
     }
@@ -426,8 +426,10 @@ typedef struct {{type}} {
         }
         if (const auto& pc = e->platformer; pc && hasPlatformer(e)) {
             c << ", .platformer = {.move_speed = " << floatLiteral(pc->moveSpeed)
-              << ", .acceleration = " << floatLiteral(pc->acceleration) << ", .air_control = " << floatLiteral(pc->airControl)
-              << ", .jump_height = " << floatLiteral(pc->jumpHeight) << ", .coyote_time = " << floatLiteral(pc->coyoteTime)
+              << ", .acceleration = " << floatLiteral(pc->acceleration)
+              << ", .air_control = " << floatLiteral(pc->airControl)
+              << ", .jump_height = " << floatLiteral(pc->jumpHeight)
+              << ", .coyote_time = " << floatLiteral(pc->coyoteTime)
               << ", .jump_buffer = " << floatLiteral(pc->jumpBuffer) << ", .jump_cut = " << floatLiteral(pc->jumpCut)
               << ", .max_fall_speed = " << floatLiteral(pc->maxFallSpeed) << "}";
         }
@@ -435,8 +437,8 @@ typedef struct {{type}} {
     }
     for (const Entity* e : ui) {
         const UIRectTransformComponent& u = *e->rectTransform;
-        c << "        ." << field.at(e->id) << " = {.layout = {" << pair(u.anchorMin) << ", " << pair(u.anchorMax) << ", "
-          << pair(u.pivot) << ", " << pair(u.position) << ", " << pair(u.size) << "}";
+        c << "        ." << field.at(e->id) << " = {.layout = {" << pair(u.anchorMin) << ", " << pair(u.anchorMax)
+          << ", " << pair(u.pivot) << ", " << pair(u.position) << ", " << pair(u.size) << "}";
         if (const auto& rect = e->uiRectangle) {
             c << ", .color = " << rgba(rect->color);
         }
@@ -472,8 +474,8 @@ typedef struct {{type}} {
         for (const Entity* e : bodies) {
             const auto& rb = e->rigidbody;
             const std::string pose = "p_" + field.at(e->id);
-            c << "        def = scene_body_def(" << pose << ", "
-              << bodyTypeConstant(rb ? rb->type : BodyType::Static) << ", &" << ref(e) << ".entity);\n";
+            c << "        def = scene_body_def(" << pose << ", " << bodyTypeConstant(rb ? rb->type : BodyType::Static)
+              << ", &" << ref(e) << ".entity);\n";
             if (rb) {
                 const RigidbodyComponent defaults;
                 if (rb->gravityScale != defaults.gravityScale) {
@@ -768,8 +770,9 @@ std::string scalingCode(ScaleMode mode) {
                                    "    Camera2D camera = {0};\n"
                                    "    camera.offset.x = screen_w * 0.5f;\n"
                                    "    camera.offset.y = screen_h * 0.5f;\n") +
-                       (mode == ScaleMode::Fill ? "    camera.zoom = scale_x > scale_y ? scale_x : scale_y; /* covers the window */\n"
-                                                : "    camera.zoom = scale_x < scale_y ? scale_x : scale_y; /* fits the design area */\n") +
+                       (mode == ScaleMode::Fill
+                            ? "    camera.zoom = scale_x > scale_y ? scale_x : scale_y; /* covers the window */\n"
+                            : "    camera.zoom = scale_x < scale_y ? scale_x : scale_y; /* fits the design area */\n") +
                        "    return camera;\n"
                        "}\n\n";
     if (fit) {
@@ -830,7 +833,8 @@ std::string scalingCode(ScaleMode mode) {
 // SceneEntity through a C11 anonymous union, then only the fields it needs.
 std::string entityTypeCode(EntityFields fields) {
     const std::string name = entityTypeName(fields);
-    std::string code = "\ntypedef struct " + name + " {\n"
+    std::string code = "\ntypedef struct " + name +
+                       " {\n"
                        "    union {\n"
                        "        SceneEntity entity;\n"
                        "        struct {\n"
@@ -859,8 +863,7 @@ std::string entityTypeCode(EntityFields fields) {
 } // namespace
 
 bool writeSceneCommon(const std::filesystem::path& outDir, const DisplaySettings& display,
-                      const PhysicsSettings& physics, const std::set<EntityFields>& entityTypes,
-                      std::string& error) {
+                      const PhysicsSettings& physics, const std::set<EntityFields>& entityTypes, std::string& error) {
     std::string entityTypesCode;
     for (const EntityFields& fields : entityTypes) {
         if (fields != EntityFields{}) {
@@ -1541,7 +1544,8 @@ bool writeBox2D(const std::filesystem::path& outDir, const std::filesystem::path
         }
     }
     if (std::filesystem::is_regular_file(sourceDir / "LICENSE", ec)) {
-        std::filesystem::copy_file(sourceDir / "LICENSE", dir / "LICENSE", std::filesystem::copy_options::overwrite_existing, ec);
+        std::filesystem::copy_file(sourceDir / "LICENSE", dir / "LICENSE",
+                                   std::filesystem::copy_options::overwrite_existing, ec);
     }
     return true;
 }
@@ -1562,13 +1566,13 @@ bool writeVSCodeFiles(const std::filesystem::path& outDir, const std::string& pr
                              {"cppStandard", "c++17"}};
     const json properties{{"configurations", {configuration}}, {"version", 4}};
 
-    const std::string text = std::string(kGeneratedMarker) + ": VS Code IntelliSense settings for project \"" +
-                             projectName +
-                             "\".\n"
-                             "// raylib.h comes from the RAYLIB_INCLUDE or RAYLIB_SRC environment variable (the folder\n"
-                             "// containing raylib.h), the same variables the Makefile uses. To keep your own changes,\n"
-                             "// set .vscode settings to \"Only if missing\" in Project Settings > Export.\n" +
-                             properties.dump(4) + "\n";
+    const std::string text =
+        std::string(kGeneratedMarker) + ": VS Code IntelliSense settings for project \"" + projectName +
+        "\".\n"
+        "// raylib.h comes from the RAYLIB_INCLUDE or RAYLIB_SRC environment variable (the folder\n"
+        "// containing raylib.h), the same variables the Makefile uses. To keep your own changes,\n"
+        "// set .vscode settings to \"Only if missing\" in Project Settings > Export.\n" +
+        properties.dump(4) + "\n";
     return writeFile(path, text, error);
 }
 

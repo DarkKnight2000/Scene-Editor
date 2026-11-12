@@ -175,9 +175,7 @@ std::optional<Project> ProjectLauncher::drawNew(Rectangle area) {
 
     const std::string problem = validateProjectName(m_name);
     const std::filesystem::path root = fromUtf8(m_location) / fromUtf8(m_name);
-    const std::string preview = problem.empty()
-                                    ? "Creates " + toUtf8(root / (m_name + kProjectExtension))
-                                    : problem;
+    const std::string preview = problem.empty() ? "Creates " + toUtf8(root / (m_name + kProjectExtension)) : problem;
     ui::label({fieldX, area.y + 136.0f, fieldWidth, 26.0f}, preview.c_str(),
               problem.empty() ? ui::styleColor(TEXT_COLOR_DISABLED) : kErrorColor);
     ui::label({fieldX, area.y + 162.0f, fieldWidth, 26.0f}, "with a scenes folder inside.",
@@ -187,7 +185,8 @@ std::optional<Project> ProjectLauncher::drawNew(Rectangle area) {
     bool create = false;
     const Rectangle createButton{area.x + area.width - 160.0f, by, 160.0f, kButtonHeight};
     if (problem.empty() && !m_location.empty()) {
-        create = ui::button(createButton, "Create", ui::ButtonKind::Primary) || (IsKeyPressed(KEY_ENTER) && !ui::isTextEditing());
+        create = ui::button(createButton, "Create", ui::ButtonKind::Primary) ||
+                 (IsKeyPressed(KEY_ENTER) && !ui::isTextEditing());
     } else {
         GuiDisable();
         ui::button(createButton, "Create", ui::ButtonKind::Primary);

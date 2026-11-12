@@ -33,8 +33,7 @@ public:
     // Input: zoom, pan, selecting and dragging. Call before drawing, after the history has
     // started watching this frame (so a drag is recorded as an edit); `allowInput` is false
     // while a dialog is open.
-    void update(Scene& scene, EntityId& selected, Rectangle viewport, const DisplaySettings& display,
-                bool allowInput);
+    void update(Scene& scene, EntityId& selected, Rectangle viewport, const DisplaySettings& display, bool allowInput);
 
     void draw(const Scene& scene, Rectangle viewport, EntityId selected, const DisplaySettings& display);
 
@@ -66,12 +65,12 @@ private:
     // Left button: the entity pressed on, and whether it has become a drag.
     EntityId m_pressed = kNoEntity;
     bool m_dragging = false;
-    Vector2 m_pressMouse{};  // window pixels
-    Vector2 m_pressPoint{};  // scene units
-    Vector2 m_dragStart{};   // final position (entities) or UIRectTransform position (UI elements)
+    Vector2 m_pressMouse{}; // window pixels
+    Vector2 m_pressPoint{}; // scene units
+    Vector2 m_dragStart{};  // final position (entities) or UIRectTransform position (UI elements)
 
     // A corner handle pressed instead (-1: none), and what the drag started from.
     int m_handle = -1;
-    Vector2 m_scaleStart{};   // entities: the transform's scale
-    Rectangle m_rectStart{};  // UI elements: the rectangle, in canvas units
+    Vector2 m_scaleStart{};  // entities: the transform's scale
+    Rectangle m_rectStart{}; // UI elements: the rectangle, in canvas units
 };

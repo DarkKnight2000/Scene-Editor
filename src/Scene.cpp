@@ -320,8 +320,8 @@ Rectangle Scene::uiRect(EntityId entity, Vector2 canvasSize) const {
     // Collect the chain up to (not including) the Canvas, then lay it out top-down.
     const Entity* chain[kMaxOriginDepth];
     int count = 0;
-    for (const Entity* e = find(entity); count < kMaxOriginDepth && e != nullptr && !isCanvas(e->id) && e->rectTransform;
-         e = find(e->parent)) {
+    for (const Entity* e = find(entity);
+         count < kMaxOriginDepth && e != nullptr && !isCanvas(e->id) && e->rectTransform; e = find(e->parent)) {
         chain[count++] = e;
     }
     for (int i = count - 1; i >= 0; --i) {

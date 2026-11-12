@@ -18,10 +18,10 @@ struct Document {
     EntitiesPanel entitiesPanel;
     DetailsPanel detailsPanel;
 
-    std::filesystem::path path;  // empty until saved
-    std::string savedSnapshot;   // serialized scene at the last save/load
+    std::filesystem::path path; // empty until saved
+    std::string savedSnapshot;  // serialized scene at the last save/load
     bool dirty = false;
-    int untitledNumber = 1;      // for "Untitled", "Untitled 2", ...
+    int untitledNumber = 1; // for "Untitled", "Untitled 2", ...
 
     std::string displayName() const {
         if (!path.empty()) {

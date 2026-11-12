@@ -39,8 +39,7 @@ std::filesystem::path fromUtf8(const std::string& text) {
     return std::u8string(text.begin(), text.end());
 }
 
-template <typename T>
-void read(const json& j, const char* key, T& out) {
+template <typename T> void read(const json& j, const char* key, T& out) {
     const auto it = j.find(key);
     if (it == j.end()) {
         return;
