@@ -161,8 +161,9 @@ void DetailsPanel::draw(Rectangle content, Scene& scene, History& history, Entit
     if (m_addMenuOpen) {
         const int addIndex = drawAddMenu(addButton, content, entity, scope);
         if (addIndex >= 0) {
-            types[static_cast<std::size_t>(addIndex)].add(entity);
-            m_collapsed[static_cast<std::size_t>(addIndex)] = false;
+            for (const std::size_t i : addComponent(entity, static_cast<std::size_t>(addIndex))) {
+                m_collapsed[i] = false;
+            }
             m_addMenuOpen = false;
         }
     }

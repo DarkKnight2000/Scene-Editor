@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <array>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace {
@@ -607,6 +608,48 @@ const std::array kTypes{
 
 std::span<const ComponentType> componentTypes() {
     return kTypes;
+}
+
+namespace {
+// A Collider shaped and sized like the entity's sprite: a box, a circle that fits inside it,
+// or a triangle. Without a sprite, the default box.
+ColliderComponent colliderFor(const Entity& e) {
+    ColliderComponent c;
+    if (const auto& sprite = e.sprite) {
+        c.size = sprite->size;
+        c.radius = std::min(sprite->size.x, sprite->size.y) / 2.0f;
+        c.shape = sprite->shape == SpriteShape::Circle     ? ColliderShape::Circle
+                  : sprite->shape == SpriteShape::Triangle ? ColliderShape::Triangle
+                                                           : ColliderShape::Box;
+    }
+    return c;
+}
+
+std::size_t indexOf(const char* key) {
+    for (std::size_t i = 0; i < kTypes.size(); ++i) {
+        if (std::string_view(kTypes[i].key) == key) {
+            return i;
+        }
+    }
+    return kTypes.size();
+}
+} // namespace
+
+std::vector<std::size_t> addComponent(Entity& e, std::size_t index) {
+    std::vector<std::size_t> added;
+    if (index >= kTypes.size() || kTypes[index].has(e)) {
+        return added;
+    }
+    kTypes[index].add(e);
+    added.push_back(index);
+    const std::size_t collider = indexOf("collider");
+    if (index == collider) {
+        e.collider = colliderFor(e);
+    } else if (index == indexOf("rigidbody") && !e.collider) {
+        e.collider = colliderFor(e);
+        added.push_back(collider);
+    }
+    return added;
 }
 
 int entityIcon(const Scene& scene, EntityId entity) {
