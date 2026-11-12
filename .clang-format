@@ -1,0 +1,10 @@
+# LLVM style, adjusted to how this project is written: 4-space indents, 120 columns,
+# `Type* name`, and access specifiers flush with the class.
+BasedOnStyle: LLVM
+IndentWidth: 4
+ColumnLimit: 120
+AccessModifierOffset: -4
+PointerAlignment: Left
+AllowShortCaseLabelsOnASingleLine: true
+AllowShortFunctionsOnASingleLine: Inline
+AllowShortLambdasOnASingleLine: All
