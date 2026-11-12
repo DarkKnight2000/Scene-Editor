@@ -659,5 +659,15 @@ int entityIcon(const Scene& scene, EntityId entity) {
     if (scene.isCanvas(entity)) {
         return ICON_MONITOR;
     }
-    return scene.isUI(entity) ? ICON_BOX_DOTS_BIG : ICON_BOX;
+    if (scene.isUI(entity)) {
+        return ICON_BOX_DOTS_BIG;
+    }
+    // The icon of its most telling component, as in Add Component; an empty box without any.
+    const Entity& e = scene.get(entity);
+    for (const char* key : {"platformer", "sprite", "rigidbody", "collider"}) {
+        if (const ComponentType& type = kTypes[indexOf(key)]; type.has(e)) {
+            return type.icon;
+        }
+    }
+    return ICON_BOX;
 }
