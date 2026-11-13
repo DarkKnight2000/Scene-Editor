@@ -16,7 +16,7 @@ export/
                  scene_common.h/.c (scaling, the shared types, drawing helpers)
   box2d/         Box2D, when physics is on (see Physics)
   .vscode/       c_cpp_properties.json (IntelliSense)
-  .gitignore     ignores bin/
+  .gitignore     makes git ignore the whole export folder
   bin/           build output (made by the Makefile)
 ```
 
@@ -24,6 +24,9 @@ export/
 - **Your choice:** the `Makefile`, `src/project_main.c`, the `.vscode` settings and the
   `.gitignore` follow the [export options](#export-options).
 - **Kept:** files you add, in `src/` or anywhere else.
+- **Git:** the export's `.gitignore` ignores the whole folder, so keep the code you want
+  tracked outside it. To track the export instead, set `.gitignore` to "Never" in the
+  [export options](#export-options) and delete the file.
 - **Designer-only sprites:** a sprite with **Export** unticked (in its Sprite section) is
   shown in the editor but left out of the C code, for guides and placeholders. Its entity
   and other components are still exported.

@@ -20,7 +20,7 @@
 //   src/         project_main.c (a minimal example main) and the user's own code
 //   generated/   <id>.h/.c for each scene, scene_manager.h/.c, scene_common.h/.c
 //   box2d/       Box2D's include/ and src/, copied from the project's Box2D folder (physics on)
-//   .gitignore   ignores bin/
+//   .gitignore   ignores the whole export folder (it's all generated or build output)
 //   .vscode/     c_cpp_properties.json: IntelliSense include paths, with no machine-specific
 //                paths (raylib.h via $RAYLIB_INCLUDE or $RAYLIB_SRC)
 //   bin/         made by the Makefile: bin/<project>(.exe), objects in bin/obj/
@@ -116,7 +116,7 @@ bool writeMakefile(const std::string& projectName, const std::filesystem::path& 
 // caller (ExportSettings::vscodeSettings), as for the Makefile, project_main.c and .gitignore.
 bool writeVSCodeFiles(const std::filesystem::path& outDir, const std::string& projectName, std::string& error);
 
-// Writes <outDir>/.gitignore (ignores the build output, bin/).
+// Writes <outDir>/.gitignore, ignoring the whole export folder.
 bool writeGitignore(const std::filesystem::path& outDir, const std::string& projectName, std::string& error);
 
 // Copies Box2D's include/ and src/ (and LICENSE) from `sourceDir` into <outDir>/box2d. False,

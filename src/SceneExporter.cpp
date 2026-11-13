@@ -1518,11 +1518,9 @@ bool writeGitignore(const std::filesystem::path& outDir, const std::string& proj
                              "\". To keep your own changes, set .gitignore\n"
                              "# to \"Only if missing\" in Project Settings > Export.\n"
                              "#\n"
-                             "# Everything else here is source: the generated code is needed to build\n"
-                             "# the game without the editor, so they stay tracked.\n"
-                             "\n"
-                             "# Build output: executables, object and dependency files (make clean deletes it)\n"
-                             "/bin/\n";
+                             "# The whole export folder, this file included: it's all generated (Export makes\n"
+                             "# it again) or build output. Keep your own code outside it.\n"
+                             "*\n";
     return writeFile(path, text, error);
 }
 
