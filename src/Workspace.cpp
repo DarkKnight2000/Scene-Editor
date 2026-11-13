@@ -723,6 +723,7 @@ void Workspace::openProjectSettings() {
     m_settingsWidth = static_cast<float>(m_project.display.width);
     m_settingsHeight = static_cast<float>(m_project.display.height);
     m_settingsMode = 0;
+    m_settingsGrid = m_project.display.gridSize;
     m_settingsExport = m_project.exportSettings;
     m_settingsPhysics = m_project.physics;
     m_settingsBox2d = m_project.box2dDir;
@@ -735,7 +736,7 @@ void Workspace::openProjectSettings() {
 }
 
 void Workspace::drawProjectSettingsDialog() {
-    const Rectangle box = beginModal(760.0f, 660.0f);
+    const Rectangle box = beginModal(760.0f, 716.0f);
     bool close = ui::windowBox(box, "Project Settings");
     const float lx = box.x + 16.0f;
     const float fx = box.x + 200.0f;
@@ -854,6 +855,17 @@ void Workspace::drawProjectSettingsDialog() {
                   box2dFound ? dim : Color{230, 120, 90, 255});
     }
 
+    // The editor itself: not part of the export.
+    const float ey = py + 178.0f;
+    DrawLineV({lx, ey - 12.0f}, {box.x + box.width - 16.0f, ey - 12.0f}, ui::styleColor(LINE_COLOR));
+    ui::label({lx, ey, 180.0f, 26.0f}, "Scene grid", text);
+    ui::dragFloat({fx, ey, 200.0f, 26.0f}, &m_settingsGrid, 1.0f, nullptr, "%g units");
+    m_settingsGrid = std::clamp(m_settingsGrid, kMinGridSize, kMaxGridSize);
+    if (ui::button({fx + 210.0f, ey, 90.0f, 26.0f}, "Default")) {
+        m_settingsGrid = DisplaySettings{}.gridSize;
+    }
+    ui::label({fx + 310.0f, ey, fw - 310.0f, 26.0f}, "editor only", dim);
+
     const float by = box.y + box.height - 12.0f - kButtonHeight;
     const bool save =
         ui::button({box.x + box.width - 12.0f - 120.0f, by, 120.0f, kButtonHeight}, "Save", ui::ButtonKind::Primary);
@@ -866,6 +878,7 @@ void Workspace::drawProjectSettingsDialog() {
         m_project.display.width = std::clamp(static_cast<int>(std::lround(m_settingsWidth)), 16, 16384);
         m_project.display.height = std::clamp(static_cast<int>(std::lround(m_settingsHeight)), 16, 16384);
         m_project.display.scaleMode = kScaleModes[std::clamp(m_settingsMode, 0, 2)];
+        m_project.display.gridSize = m_settingsGrid;
         m_project.exportSettings = m_settingsExport;
         if (m_project.exportSettings.folder.empty()) {
             m_project.exportSettings.folder = kDefaultExportFolder;

@@ -63,12 +63,14 @@ void drawRotatedRectLines(Vector2 center, Vector2 halfSize, float degrees, float
 }
 
 // Grid in scene units over the visible area; spacing adapts so lines stay 24-192 px apart.
-void drawGrid(Rectangle visible, float zoom) {
-    float spacing = 64.0f;
+// A grid of `size` (scene units), doubled or halved while its cells would be under 24 or
+// over 192 pixels on screen.
+void drawGrid(Rectangle visible, float zoom, float size) {
+    float spacing = size;
     while (spacing * zoom < 24.0f) {
         spacing *= 2.0f;
     }
-    while (spacing * zoom > 192.0f && spacing > 4.0f) {
+    while (spacing * zoom > 192.0f && spacing / 2.0f >= std::min(size, 4.0f)) {
         spacing /= 2.0f;
     }
     // Every 4th line is a little brighter, so the grid reads at a glance.
@@ -571,7 +573,7 @@ void SceneView::draw(const Scene& scene, Rectangle viewport, EntityId selected, 
     ui::pushClip(viewport);
     DrawRectangleRec(viewport, kBackground);
     theme::beginCamera(cam);
-    drawGrid(visible, m_zoom);
+    drawGrid(visible, m_zoom, display.gridSize);
 
     for (const Entity& e : scene.entities()) {
         if (scene.isWorld(e.id) || !e.transform) {

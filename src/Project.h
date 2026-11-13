@@ -19,7 +19,13 @@ struct DisplaySettings {
     int width = 1280; // design resolution, in scene units
     int height = 720;
     ScaleMode scaleMode = ScaleMode::Expand;
+    // Editor only (not exported): the Scene view's grid cell, in scene units. Zooming far out
+    // or in doubles or halves it, so the lines don't get too dense or too sparse.
+    float gridSize = 64.0f;
 };
+
+inline constexpr float kMinGridSize = 1.0f;
+inline constexpr float kMaxGridSize = 4096.0f;
 
 // When Export writes a file you may want to edit by hand:
 //   Always     on every export (your changes are replaced)

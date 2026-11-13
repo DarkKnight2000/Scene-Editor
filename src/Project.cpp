@@ -98,7 +98,8 @@ json projectJson(const Project& project) {
             {"display",
              {{"width", project.display.width},
               {"height", project.display.height},
-              {"scaleMode", scaleModeName(project.display.scaleMode)}}},
+              {"scaleMode", scaleModeName(project.display.scaleMode)},
+              {"gridSize", project.display.gridSize}}},
             {"export", exportJson(project.exportSettings)},
             {"physics",
              {{"enabled", project.physics.enabled},
@@ -203,6 +204,8 @@ bool loadProject(const std::filesystem::path& path, Project& project, std::strin
     if (const auto display = j.find("display"); display != j.end() && display->is_object()) {
         loaded.display.width = std::clamp(display->value("width", loaded.display.width), 16, 16384);
         loaded.display.height = std::clamp(display->value("height", loaded.display.height), 16, 16384);
+        loaded.display.gridSize =
+            std::clamp(display->value("gridSize", loaded.display.gridSize), kMinGridSize, kMaxGridSize);
         const std::string mode = display->value("scaleMode", std::string("Expand"));
         for (const ScaleMode candidate : kScaleModes) {
             if (mode == scaleModeName(candidate)) {

@@ -136,6 +136,7 @@ private:
     float m_settingsWidth = 0.0f;
     float m_settingsHeight = 0.0f;
     int m_settingsMode = 0;
+    float m_settingsGrid = 0.0f;
     ExportSettings m_settingsExport;
     PhysicsSettings m_settingsPhysics;
     std::string m_settingsBox2d;
