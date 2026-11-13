@@ -452,7 +452,7 @@ void drawTooltip() {
     if (!g.tipSeen || GetTime() - g.tipSince < 0.45) {
         return;
     }
-    const float w = textWidth(theme::font(), g.tipText.c_str(), theme::kFontSize) + 2.0f * theme::kSpace2;
+    const float w = textWidth(theme::font(), g.tipText.c_str(), theme::fontSize()) + 2.0f * theme::kSpace2;
     const float h = 26.0f;
     Rectangle r{g.tipRect.x + (g.tipRect.width - w) / 2.0f, g.tipRect.y + g.tipRect.height + 6.0f, w, h};
     r.x = std::clamp(r.x, 4.0f, std::max(4.0f, theme::screenWidth() - w - 4.0f));
@@ -461,8 +461,8 @@ void drawTooltip() {
     }
     fill({r.x - 1.0f, r.y + 1.0f, r.width + 2.0f, r.height + 2.0f}, Fade(BLACK, 0.3f));
     fill(r, Color{54, 57, 65, 255});
-    drawText(theme::font(), g.tipText.c_str(), {r.x + theme::kSpace2, r.y + (h - theme::kFontSize) / 2.0f},
-             theme::kFontSize, theme::kText);
+    drawText(theme::font(), g.tipText.c_str(), {r.x + theme::kSpace2, r.y + (h - theme::fontSize()) / 2.0f},
+             theme::fontSize(), theme::kText);
 }
 
 } // namespace
@@ -538,7 +538,7 @@ bool button(Rectangle bounds, const char* text, ButtonKind kind) {
     // Icon and text, centred together.
     const int icon = splitIcon(text);
     const bool hasText = text != nullptr && text[0] != '\0';
-    const float textW = hasText ? textWidth(theme::font(), text, theme::kFontSize) : 0.0f;
+    const float textW = hasText ? textWidth(theme::font(), text, theme::fontSize()) : 0.0f;
     const float iconW = icon >= 0 ? 16.0f : 0.0f;
     const float gap = icon >= 0 && hasText ? 6.0f : 0.0f;
     float x = std::floor(bounds.x + (bounds.width - (iconW + gap + textW)) / 2.0f);
@@ -549,7 +549,7 @@ bool button(Rectangle bounds, const char* text, ButtonKind kind) {
         x += iconW + gap;
     }
     if (hasText) {
-        drawText(theme::font(), text, {x, bounds.y + (bounds.height - theme::kFontSize) / 2.0f}, theme::kFontSize,
+        drawText(theme::font(), text, {x, bounds.y + (bounds.height - theme::fontSize()) / 2.0f}, theme::fontSize(),
                  color);
     }
     return hot && pressedHere && IsMouseButtonReleased(MOUSE_BUTTON_LEFT) && !g.active;
@@ -564,7 +564,7 @@ bool windowBox(Rectangle bounds, const char* title) {
     }
     fill(bounds, theme::kPanel, theme::kPanelRadius);
     outline(bounds, theme::kBorder, theme::kPanelRadius);
-    drawText(theme::bold(), title, {bounds.x + theme::kSpace4, bounds.y + 12.0f}, theme::kFontSize, theme::kText);
+    drawText(theme::bold(), title, {bounds.x + theme::kSpace4, bounds.y + 12.0f}, theme::fontSize(), theme::kText);
     const Rectangle close{bounds.x + bounds.width - 34.0f, bounds.y + 6.0f, 26.0f, 26.0f};
     return iconButton(close, ICON_CROSS_SMALL, theme::kText);
 }
@@ -590,10 +590,10 @@ bool toggle(Rectangle bounds, const char* text, bool* value) {
     if (*value) {
         outline(bounds, Fade(theme::kAccent, 0.8f));
     }
-    const float w = textWidth(theme::font(), text, theme::kFontSize);
+    const float w = textWidth(theme::font(), text, theme::fontSize());
     drawText(theme::font(), text,
-             {bounds.x + (bounds.width - w) / 2.0f, bounds.y + (bounds.height - theme::kFontSize) / 2.0f},
-             theme::kFontSize, *value ? WHITE : theme::kTextDim);
+             {bounds.x + (bounds.width - w) / 2.0f, bounds.y + (bounds.height - theme::fontSize()) / 2.0f},
+             theme::fontSize(), *value ? WHITE : theme::kTextDim);
     return changed;
 }
 
@@ -637,7 +637,7 @@ float textWidth(Font font, const char* text, float size) {
 }
 
 void caption(Rectangle r, const char* text) {
-    drawText(theme::bold(), text, {r.x, r.y + (r.height - theme::kSmallFontSize) / 2.0f}, theme::kSmallFontSize,
+    drawText(theme::bold(), text, {r.x, r.y + (r.height - theme::smallFontSize()) / 2.0f}, theme::smallFontSize(),
              theme::kTextDim);
 }
 
@@ -801,8 +801,8 @@ bool dragFloat(Rectangle bounds, float* value, float speed, const char* prefix, 
         const Color prefixColor = std::strcmp(prefix, "X") == 0   ? theme::kAxisX
                                   : std::strcmp(prefix, "Y") == 0 ? theme::kAxisY
                                                                   : theme::kTextDim;
-        drawText(theme::bold(), prefix, {bounds.x + 8.0f, bounds.y + (bounds.height - theme::kFontSize) / 2.0f},
-                 theme::kFontSize, prefixColor);
+        drawText(theme::bold(), prefix, {bounds.x + 8.0f, bounds.y + (bounds.height - theme::fontSize()) / 2.0f},
+                 theme::fontSize(), prefixColor);
         textX = bounds.x + 18.0f;
     }
     drawTextIn({textX, bounds.y, bounds.x + bounds.width - textX, bounds.height}, TextFormat(format, *value),

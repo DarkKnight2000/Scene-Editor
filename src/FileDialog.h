@@ -10,3 +10,7 @@
 // Windows has one; Linux needs zenity or kdialog; macOS uses osascript.
 std::optional<std::filesystem::path> pickFolder(const std::string& title, const std::filesystem::path& start,
                                                 void* owner);
+
+// Moves a file to the Recycle Bin (Windows), the trash (Linux: gio; macOS: the Finder), so it
+// can be restored. Never deletes it outright: false, with `error`, if it couldn't be moved.
+bool moveToTrash(const std::filesystem::path& file, std::string& error);

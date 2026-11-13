@@ -3,13 +3,16 @@
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
-#include <shobjidl.h>
 #include <windows.h>
+
+#include <shellapi.h>
+#include <shobjidl.h>
 #pragma comment(lib, "ole32.lib")
 #pragma comment(lib, "shell32.lib")
 #pragma comment(lib, "uuid.lib")
 #else
 #include <cstdio>
+#include <cstdlib>
 #endif
 
 #include <system_error>
@@ -69,6 +72,21 @@ std::optional<std::filesystem::path> pickFolder(const std::string& title, const 
     return result;
 }
 
+bool moveToTrash(const std::filesystem::path& file, std::string& error) {
+    std::error_code ec;
+    std::wstring from = std::filesystem::absolute(file, ec).wstring();
+    from.push_back(L'\0'); // a list of paths, ended by an empty one
+    SHFILEOPSTRUCTW op{};
+    op.wFunc = FO_DELETE;
+    op.pFrom = from.c_str();
+    op.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_NOERRORUI | FOF_SILENT; // ALLOWUNDO: the Recycle Bin
+    if (SHFileOperationW(&op) != 0 || op.fAnyOperationsAborted) {
+        error = "couldn't move " + file.filename().string() + " to the Recycle Bin";
+        return false;
+    }
+    return true;
+}
+
 #else
 
 namespace {
@@ -123,6 +141,26 @@ std::optional<std::filesystem::path> pickFolder(const std::string& title, const 
     }
 #endif
     return std::nullopt;
+}
+
+bool moveToTrash(const std::filesystem::path& file, std::string& error) {
+    std::error_code ec;
+    const std::string path = std::filesystem::absolute(file, ec).string();
+#ifdef __APPLE__
+    std::string target; // an AppleScript string: backslashes and quotes escaped
+    for (const char c : path) {
+        target += c == '"' || c == '\\' ? std::string("\\") + c : std::string(1, c);
+    }
+    const std::string command =
+        "osascript -e " + quoted("tell application \"Finder\" to delete POSIX file \"" + target + "\"");
+#else
+    const std::string command = "gio trash " + quoted(path);
+#endif
+    if (std::system((command + " >/dev/null 2>&1").c_str()) != 0) {
+        error = "couldn't move " + file.filename().string() + " to the trash";
+        return false;
+    }
+    return true;
 }
 
 #endif

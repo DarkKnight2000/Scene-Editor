@@ -324,6 +324,7 @@ Workspace::Exit runEditor(EditorConfig& config, const std::filesystem::path& con
     // Editor-wide: window and panels, and whether to reopen this project next time.
     captureWindowConfig(config.window, fullscreen);
     config.layout = {layout.entitiesWidth(), layout.detailsWidth(), layout.logsHeight(), layout.logsOpen()};
+    config.fontSize = theme::fontSize(); // may have changed in Project Settings
     const Workspace::Exit exit = workspace.exitKind();
     config.lastProject = exit == Workspace::Exit::Quit ? project.file : std::filesystem::path{};
     saveConfig(configFile, config);
@@ -356,7 +357,7 @@ int main(int argc, char** argv) {
     if (!loadEditorConfig(configFile, config, error)) {
         logWarning("Editor config ignored (" + error + "): " + configFile.string());
     }
-    theme::load(config.uiScale);
+    theme::load(config.uiScale, config.fontSize);
     logInfo("Editor config: " + configFile.string());
 
     // --open: that project. Otherwise reopen the project that was open when the editor was

@@ -120,6 +120,7 @@ bool loadEditorConfig(const std::filesystem::path& path, EditorConfig& config, s
         read(*it, "logsOpen", config.layout.logsOpen);
     }
     read(j, "uiScale", config.uiScale);
+    read(j, "fontSize", config.fontSize);
     if (const auto it = j.find("projects"); it != j.end() && it->is_object()) {
         if (const auto recent = it->find("recent"); recent != it->end() && recent->is_array()) {
             for (const json& entry : *recent) {
@@ -179,6 +180,7 @@ bool saveEditorConfig(const std::filesystem::path& path, const EditorConfig& con
           {"logsHeight", config.layout.logsHeight},
           {"logsOpen", config.layout.logsOpen}}},
         {"uiScale", config.uiScale},
+        {"fontSize", config.fontSize},
         {"projects",
          {{"recent", std::move(recent)},
           {"last", toUtf8(config.lastProject)},

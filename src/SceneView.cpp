@@ -119,14 +119,14 @@ void drawHandles(Vector2 center, Vector2 halfSize, float degrees, float px) {
 
 // A small label on a translucent pill, in screen space.
 void pill(Vector2 at, const char* text, Color color) {
-    constexpr float kSize = theme::kSmallFontSize + 1.0f;
+    const float kSize = theme::smallFontSize() + 1.0f;
     const Rectangle r{at.x, at.y, ui::textWidth(theme::font(), text, kSize) + 14.0f, 20.0f};
     ui::fill(r, Fade(theme::kRaised, 0.92f), 10.0f);
     ui::drawText(theme::font(), text, {r.x + 7.0f, r.y + (r.height - kSize) / 2.0f}, kSize, color);
 }
 
 float pillWidth(const char* text) {
-    return ui::textWidth(theme::font(), text, theme::kSmallFontSize + 1.0f) + 14.0f;
+    return ui::textWidth(theme::font(), text, theme::smallFontSize() + 1.0f) + 14.0f;
 }
 
 // Darkens `visible` outside `keep` (both in scene units).

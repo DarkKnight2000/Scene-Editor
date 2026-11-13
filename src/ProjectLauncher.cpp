@@ -26,7 +26,7 @@ std::filesystem::path fromUtf8(const std::string& text) {
 }
 
 void heading(float x, float y, const char* text, float size, Color color) {
-    ui::drawText(size > theme::kFontSize ? theme::title() : theme::font(), text, {x, y}, size, color);
+    ui::drawText(size > theme::fontSize() ? theme::title() : theme::font(), text, {x, y}, size, color);
 }
 } // namespace
 
@@ -80,8 +80,8 @@ std::optional<Project> ProjectLauncher::draw(Rectangle area) {
     DrawRectangleRec(area, ui::styleColor(BACKGROUND_COLOR));
 
     // Header
-    heading(area.x + kPadding, area.y + 24.0f, "Scene Editor", theme::kTitleFontSize, theme::kText);
-    heading(area.x + kPadding, area.y + 64.0f, "Open a recent project or start a new one.", theme::kFontSize,
+    heading(area.x + kPadding, area.y + 24.0f, "Scene Editor", theme::titleFontSize(), theme::kText);
+    heading(area.x + kPadding, area.y + 64.0f, "Open a recent project or start a new one.", theme::fontSize(),
             theme::kTextDim);
     const Rectangle body{area.x + kPadding, area.y + 110.0f, area.width - 2.0f * kPadding,
                          area.height - 110.0f - kPadding};

@@ -42,9 +42,9 @@ void replaceAll(std::string& text, const std::string& from, const std::string& t
 // A count badge, e.g. the number of warnings; returns its width.
 float badge(float x, float y, int icon, int count, Color color) {
     const std::string text = std::to_string(count);
-    const float w = 16.0f + 4.0f + ui::textWidth(theme::font(), text.c_str(), theme::kFontSize);
+    const float w = 16.0f + 4.0f + ui::textWidth(theme::font(), text.c_str(), theme::fontSize());
     GuiDrawIcon(icon, static_cast<int>(x), static_cast<int>(y - 8.0f), 1, count > 0 ? color : theme::kTextFaint);
-    ui::drawText(theme::font(), text.c_str(), {x + 20.0f, y - theme::kFontSize / 2.0f}, theme::kFontSize,
+    ui::drawText(theme::font(), text.c_str(), {x + 20.0f, y - theme::fontSize() / 2.0f}, theme::fontSize(),
                  count > 0 ? theme::kText : theme::kTextFaint);
     return w;
 }
@@ -88,12 +88,12 @@ void LogsPanel::draw(Rectangle panel, Rectangle content) {
         }
         const LogEntry& entry = entries[static_cast<std::size_t>(i)];
         const Color color = levelColor(entry.level);
-        const float textY = y + (kLineHeight - theme::kFontSize) / 2.0f;
+        const float textY = y + (kLineHeight - theme::fontSize()) / 2.0f;
         GuiDrawIcon(levelIcon(entry.level), static_cast<int>(view.x + 10.0f),
                     static_cast<int>(y + (kLineHeight - 16.0f) / 2.0f), 1,
                     entry.level == LogLevel::Info ? theme::kTextFaint : color);
-        ui::drawText(theme::mono(), entry.time.c_str(), {view.x + 34.0f, textY}, theme::kFontSize, theme::kTextFaint);
-        ui::drawText(theme::font(), shorten(entry.text).c_str(), {view.x + 110.0f, textY}, theme::kFontSize, color);
+        ui::drawText(theme::mono(), entry.time.c_str(), {view.x + 34.0f, textY}, theme::fontSize(), theme::kTextFaint);
+        ui::drawText(theme::font(), shorten(entry.text).c_str(), {view.x + 110.0f, textY}, theme::fontSize(), color);
     }
     ui::popClip();
 
@@ -152,7 +152,7 @@ void LogsPanel::drawStatusBar(Rectangle bar, bool& open) {
         GuiDrawIcon(levelIcon(last.level), static_cast<int>(bar.x + theme::kSpace3), static_cast<int>(cy - 8.0f), 1,
                     last.level == LogLevel::Info ? theme::kTextFaint : levelColor(last.level));
         ui::drawText(theme::font(), shorten(last.text).c_str(),
-                     {bar.x + theme::kSpace3 + 24.0f, cy - theme::kFontSize / 2.0f}, theme::kFontSize,
+                     {bar.x + theme::kSpace3 + 24.0f, cy - theme::fontSize() / 2.0f}, theme::fontSize(),
                      last.level == LogLevel::Info ? theme::kTextDim : levelColor(last.level));
         ui::popClip();
     }

@@ -153,7 +153,7 @@ void EntitiesPanel::drawList(Rectangle content, Scene& scene, EntityId& selected
                     static_cast<int>(row.y + (kRowHeight - 16.0f) / 2.0f), 1, iconColor);
         const std::string& name = scene.get(entity).name;
         ui::drawText(theme::font(), name.c_str(),
-                     {row.x + indent + 32.0f, row.y + (kRowHeight - theme::kFontSize) / 2.0f}, theme::kFontSize,
+                     {row.x + indent + 32.0f, row.y + (kRowHeight - theme::fontSize()) / 2.0f}, theme::fontSize(),
                      textColor);
     }
 
@@ -243,13 +243,13 @@ EntitiesPanel::DropTarget EntitiesPanel::findDropTarget(const Scene& scene, cons
 
 void EntitiesPanel::drawDragGhost(const Scene& scene, Vector2 mouse) const {
     const char* name = scene.get(m_pressed).name.c_str();
-    const float width = ui::textWidth(theme::font(), name, theme::kFontSize);
+    const float width = ui::textWidth(theme::font(), name, theme::fontSize());
     const Rectangle box{mouse.x + 14.0f, mouse.y + 8.0f, width + 42.0f, kRowHeight};
 
     ui::fill({box.x - 1.0f, box.y + 1.0f, box.width + 2.0f, box.height + 2.0f}, Fade(BLACK, 0.3f));
     ui::fill(box, theme::kAccent);
     GuiDrawIcon(entityIcon(scene, m_pressed), static_cast<int>(box.x + 8.0f),
                 static_cast<int>(box.y + (kRowHeight - 16.0f) / 2.0f), 1, WHITE);
-    ui::drawText(theme::font(), name, {box.x + 30.0f, box.y + (kRowHeight - theme::kFontSize) / 2.0f}, theme::kFontSize,
-                 WHITE);
+    ui::drawText(theme::font(), name, {box.x + 30.0f, box.y + (kRowHeight - theme::fontSize()) / 2.0f},
+                 theme::fontSize(), WHITE);
 }

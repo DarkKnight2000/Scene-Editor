@@ -29,6 +29,8 @@ struct EditorConfig {
 
     // UI scale: 1 = 100%. Ctrl+= / Ctrl+- / Ctrl+0 change it.
     float uiScale = 1.0f;
+    // UI text size, logical pixels (Project Settings > Font size).
+    float fontSize = 15.0f;
 
     // Project files, most recently opened first.
     std::vector<std::filesystem::path> recentProjects;

@@ -43,25 +43,30 @@ inline constexpr float kSpace4 = 16.0f;
 inline constexpr float kRadius = 4.0f; // controls
 inline constexpr float kPanelRadius = 6.0f;
 
-// Text sizes (logical pixels).
-inline constexpr float kFontSize = 15.0f;
-inline constexpr float kSmallFontSize = 12.0f;
-inline constexpr float kTitleFontSize = 30.0f;
+// Text sizes (logical pixels). The UI text size is a setting (EditorConfig::fontSize); small
+// and title text keep these proportions to it.
+inline constexpr float kDefaultFontSize = 15.0f;
+inline constexpr float kMinFontSize = 11.0f;
+inline constexpr float kMaxFontSize = 20.0f;
 
 // Loads the fonts (the first installed of a list: Inter, Segoe UI, Noto Sans, DejaVu Sans...;
 // raylib's default font if none is found) and sets raygui's style. After InitWindow.
-void load(float uiScale);
+void load(float uiScale, float fontSize = kDefaultFontSize);
 void unload();
 
 float uiScale();
 // Changes the UI scale (clamped to 0.75..2) and reloads the fonts at the new size.
 void setUiScale(float scale);
+// Changes the UI text size (clamped to kMinFontSize..kMaxFontSize) and reloads the fonts.
+void setFontSize(float size);
 
-Font font();      // UI text
-Font bold();      // headings and captions
-Font mono();      // numbers and logs
-Font title();     // big headings (kTitleFontSize)
-float fontSize(); // kFontSize
+Font font();           // UI text
+Font bold();           // headings and captions
+Font mono();           // numbers and logs
+Font title();          // big headings (titleFontSize)
+float fontSize();      // UI text, e.g. 15
+float smallFontSize(); // small labels: 4/5 of it
+float titleFontSize(); // big headings: twice it
 
 // Wrap each frame's drawing (after BeginDrawing, before EndDrawing).
 void beginFrame();

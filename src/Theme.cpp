@@ -17,6 +17,7 @@ namespace theme {
 namespace {
 
 float g_scale = 1.0f;
+float g_fontSize = kDefaultFontSize;
 Font g_font{};
 Font g_bold{};
 Font g_mono{};
@@ -118,7 +119,7 @@ void applyStyle() {
     GuiSetStyle(DEFAULT, LINE_COLOR, rgba(kBorder));
     GuiSetStyle(DEFAULT, BACKGROUND_COLOR, rgba(kPanel));
     GuiSetFont(g_font);
-    GuiSetStyle(DEFAULT, TEXT_SIZE, static_cast<int>(kFontSize));
+    GuiSetStyle(DEFAULT, TEXT_SIZE, static_cast<int>(g_fontSize));
     GuiSetStyle(DEFAULT, TEXT_SPACING, 0);
 
     // Text being edited: a field with an accent border, not an accent fill.
@@ -145,28 +146,29 @@ void loadFonts() {
     unloadFont(g_title);
     g_font = loadFont(findFont({"Inter-Regular.ttf", "Inter-Regular.otf", "Inter-Regular-slnt=0.ttf", "segoeui.ttf",
                                 "NotoSans-Regular.ttf", "DejaVuSans.ttf", "Roboto-Regular.ttf", "arial.ttf"}),
-                      kFontSize);
+                      g_fontSize);
     g_bold =
         loadFont(findFont({"Inter-SemiBold.ttf", "Inter-SemiBold.otf", "Inter-SemiBold-slnt=0.ttf", "Inter-Bold.ttf",
                            "Inter-Bold-slnt=0.ttf", "seguisb.ttf", "segoeuib.ttf", "NotoSans-SemiBold.ttf",
                            "NotoSans-Bold.ttf", "DejaVuSans-Bold.ttf", "Roboto-Medium.ttf", "arialbd.ttf"}),
-                 kFontSize);
+                 g_fontSize);
     g_title =
         loadFont(findFont({"Inter-SemiBold.ttf", "Inter-SemiBold.otf", "Inter-SemiBold-slnt=0.ttf", "Inter-Bold.ttf",
                            "Inter-Bold-slnt=0.ttf", "seguisb.ttf", "segoeuib.ttf", "NotoSans-SemiBold.ttf",
                            "NotoSans-Bold.ttf", "DejaVuSans-Bold.ttf", "Roboto-Medium.ttf", "arialbd.ttf"}),
-                 kTitleFontSize);
+                 titleFontSize());
     g_mono = loadFont(findFont({"CascadiaMono.ttf", "CascadiaCode.ttf", "JetBrainsMono-Regular.ttf", "consola.ttf",
                                 "DejaVuSansMono.ttf", "RobotoMono-Regular.ttf"}),
-                      kFontSize);
+                      g_fontSize);
     g_loaded = true;
     applyStyle();
 }
 
 } // namespace
 
-void load(float uiScale) {
+void load(float uiScale, float fontSize) {
     g_scale = std::clamp(uiScale, 0.75f, 2.0f);
+    g_fontSize = std::clamp(std::round(fontSize), kMinFontSize, kMaxFontSize);
     SetMouseScale(1.0f / g_scale, 1.0f / g_scale);
     loadFonts();
 }
@@ -188,7 +190,14 @@ float uiScale() {
 void setUiScale(float scale) {
     scale = std::clamp(scale, 0.75f, 2.0f);
     if (scale != g_scale) {
-        load(scale);
+        load(scale, g_fontSize);
+    }
+}
+
+void setFontSize(float size) {
+    size = std::clamp(std::round(size), kMinFontSize, kMaxFontSize);
+    if (size != g_fontSize) {
+        load(g_scale, size);
     }
 }
 
@@ -209,7 +218,15 @@ Font title() {
 }
 
 float fontSize() {
-    return kFontSize;
+    return g_fontSize;
+}
+
+float smallFontSize() {
+    return std::round(g_fontSize * 0.8f);
+}
+
+float titleFontSize() {
+    return g_fontSize * 2.0f;
 }
 
 void beginFrame() {

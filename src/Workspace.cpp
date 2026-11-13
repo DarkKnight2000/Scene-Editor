@@ -1,6 +1,7 @@
 #include "Workspace.h"
 
 #include "Components.h"
+#include "FileDialog.h"
 #include "Log.h"
 #include "ProjectExport.h"
 #include "SceneExporter.h"
@@ -157,9 +158,9 @@ void Workspace::drawToolbar(Rectangle bar) {
     float x = bar.x + theme::kSpace3;
     GuiDrawIcon(ICON_FOLDER_OPEN, static_cast<int>(x), static_cast<int>(cy - 8.0f), 1, theme::kAccentHover);
     x += 24.0f;
-    const float nameWidth = std::min(ui::textWidth(theme::bold(), m_project.name.c_str(), theme::kFontSize), 220.0f);
+    const float nameWidth = std::min(ui::textWidth(theme::bold(), m_project.name.c_str(), theme::fontSize()), 220.0f);
     ui::pushClip({x, bar.y, nameWidth, bar.height});
-    ui::drawText(theme::bold(), m_project.name.c_str(), {x, cy - theme::kFontSize / 2.0f}, theme::kFontSize,
+    ui::drawText(theme::bold(), m_project.name.c_str(), {x, cy - theme::fontSize() / 2.0f}, theme::fontSize(),
                  theme::kText);
     ui::popClip();
     x += nameWidth + theme::kSpace3;
@@ -225,7 +226,7 @@ void Workspace::drawToolbar(Rectangle bar) {
     float rightWidth = 0.0f;
     std::vector<float> widths;
     for (const Action& action : actions) {
-        widths.push_back(ui::textWidth(theme::font(), action.label, theme::kFontSize) + 16.0f + 6.0f +
+        widths.push_back(ui::textWidth(theme::font(), action.label, theme::fontSize()) + 16.0f + 6.0f +
                          2.0f * theme::kSpace3);
         rightWidth += widths.back() + kGap;
     }
@@ -426,6 +427,7 @@ void Workspace::drawDialogs() {
     case Dialog::ConfirmClose: drawConfirmCloseDialog(); break;
     case Dialog::Quit: drawQuitDialog(); break;
     case Dialog::ProjectSettings: drawProjectSettingsDialog(); break;
+    case Dialog::DeleteScene: drawDeleteSceneDialog(); break;
     case Dialog::None: break;
     }
 }
@@ -613,6 +615,16 @@ void Workspace::drawOpenDialog() {
         IsKeyPressed(KEY_ESCAPE)) {
         close = true;
     }
+    const bool hasSelection = m_fileSelected >= 0 && m_fileSelected < static_cast<int>(m_files.size());
+    if (!hasSelection) {
+        GuiDisable();
+    }
+    if (ui::button({box.x + 12.0f, by, 110.0f, kButtonHeight}, GuiIconText(ICON_BIN, "Delete")) && hasSelection) {
+        m_deletePath = m_dir / m_files[static_cast<std::size_t>(m_fileSelected)];
+        m_dialog = Dialog::DeleteScene;
+        return;
+    }
+    GuiEnable();
 
     if (open && m_fileSelected >= 0 && m_fileSelected < static_cast<int>(m_files.size())) {
         const std::filesystem::path path = m_dir / m_files[static_cast<std::size_t>(m_fileSelected)];
@@ -717,6 +729,57 @@ void Workspace::drawConfirmCloseDialog() {
     }
 }
 
+void Workspace::drawDeleteSceneDialog() {
+    const Rectangle box = beginModal(560.0f, 190.0f);
+    bool cancel = ui::windowBox(box, "Delete Scene");
+
+    // Its open tabs close; their unsaved changes would be lost.
+    const auto isThisScene = [this](const Document& doc) {
+        std::error_code ec;
+        return !doc.path.empty() && std::filesystem::equivalent(doc.path, m_deletePath, ec);
+    };
+    std::vector<Document*> tabs;
+    bool unsaved = false;
+    for (const auto& doc : m_docs) {
+        if (isThisScene(*doc)) {
+            tabs.push_back(doc.get());
+            unsaved = unsaved || doc->dirty;
+        }
+    }
+    const std::string message = "Delete " + m_deletePath.filename().string() + "?";
+    GuiDrawIcon(ICON_WARNING, static_cast<int>(box.x + 14.0f), static_cast<int>(box.y + 46.0f), 1, kWarningColor);
+    ui::label({box.x + 40.0f, box.y + 40.0f, box.width - 52.0f, 28.0f}, message.c_str(),
+              ui::styleColor(TEXT_COLOR_NORMAL));
+    ui::label({box.x + 40.0f, box.y + 68.0f, box.width - 52.0f, 24.0f},
+              unsaved ? "It's open with unsaved changes: the tab closes and they're lost."
+                      : "It moves to the Recycle Bin, and its tab closes if it's open.",
+              ui::styleColor(TEXT_COLOR_DISABLED));
+
+    const float by = box.y + box.height - 12.0f - kButtonHeight;
+    const bool remove =
+        ui::button({box.x + box.width - 12.0f - 110.0f, by, 110.0f, kButtonHeight}, "Delete", ui::ButtonKind::Primary);
+    if (ui::button({box.x + box.width - 12.0f - 230.0f, by, 110.0f, kButtonHeight}, "Cancel") ||
+        IsKeyPressed(KEY_ESCAPE)) {
+        cancel = true;
+    }
+
+    if (remove) {
+        std::string error;
+        if (moveToTrash(m_deletePath, error)) {
+            logInfo("Deleted " + m_deletePath.filename().string() + " (in the Recycle Bin)");
+            for (Document* target : tabs) {
+                defer([this, target] { closeDocument(target); });
+            }
+        } else {
+            logError("Couldn't delete the scene: " + error);
+        }
+    }
+    if (remove || cancel) {
+        refreshFileList(); // back to the list, without it
+        m_dialog = Dialog::Open;
+    }
+}
+
 // --- Project settings ---
 
 void Workspace::openProjectSettings() {
@@ -724,6 +787,7 @@ void Workspace::openProjectSettings() {
     m_settingsHeight = static_cast<float>(m_project.display.height);
     m_settingsMode = 0;
     m_settingsGrid = m_project.display.gridSize;
+    m_settingsFont = theme::fontSize();
     m_settingsExport = m_project.exportSettings;
     m_settingsPhysics = m_project.physics;
     m_settingsBox2d = m_project.box2dDir;
@@ -736,7 +800,7 @@ void Workspace::openProjectSettings() {
 }
 
 void Workspace::drawProjectSettingsDialog() {
-    const Rectangle box = beginModal(760.0f, 716.0f);
+    const Rectangle box = beginModal(760.0f, 750.0f);
     bool close = ui::windowBox(box, "Project Settings");
     const float lx = box.x + 16.0f;
     const float fx = box.x + 200.0f;
@@ -865,6 +929,13 @@ void Workspace::drawProjectSettingsDialog() {
         m_settingsGrid = DisplaySettings{}.gridSize;
     }
     ui::label({fx + 310.0f, ey, fw - 310.0f, 26.0f}, "editor only", dim);
+    ui::label({lx, ey + 34.0f, 180.0f, 26.0f}, "Font size", text);
+    ui::dragFloat({fx, ey + 34.0f, 200.0f, 26.0f}, &m_settingsFont, 0.1f, nullptr, "%.0f px");
+    m_settingsFont = std::clamp(m_settingsFont, theme::kMinFontSize, theme::kMaxFontSize);
+    if (ui::button({fx + 210.0f, ey + 34.0f, 90.0f, 26.0f}, "Default")) {
+        m_settingsFont = theme::kDefaultFontSize;
+    }
+    ui::label({fx + 310.0f, ey + 34.0f, fw - 310.0f, 26.0f}, "this editor, all projects", dim);
 
     const float by = box.y + box.height - 12.0f - kButtonHeight;
     const bool save =
@@ -879,6 +950,7 @@ void Workspace::drawProjectSettingsDialog() {
         m_project.display.height = std::clamp(static_cast<int>(std::lround(m_settingsHeight)), 16, 16384);
         m_project.display.scaleMode = kScaleModes[std::clamp(m_settingsMode, 0, 2)];
         m_project.display.gridSize = m_settingsGrid;
+        theme::setFontSize(m_settingsFont); // the editor's, saved with its config on exit
         m_project.exportSettings = m_settingsExport;
         if (m_project.exportSettings.folder.empty()) {
             m_project.exportSettings.folder = kDefaultExportFolder;

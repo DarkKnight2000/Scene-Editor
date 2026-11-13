@@ -60,7 +60,7 @@ public:
     Exit exitKind() const { return m_exitKind; }
 
 private:
-    enum class Dialog { None, Open, SaveAs, ConfirmClose, Quit, ProjectSettings };
+    enum class Dialog { None, Open, SaveAs, ConfirmClose, Quit, ProjectSettings, DeleteScene };
 
     void defer(std::function<void()> action) { m_deferred.push_back(std::move(action)); }
 
@@ -90,6 +90,8 @@ private:
     void drawOpenDialog();
     void drawSaveAsDialog();
     void drawConfirmCloseDialog();
+    // Asks before moving m_deletePath to the Recycle Bin (from the Open dialog), then goes back to it.
+    void drawDeleteSceneDialog();
     void drawQuitDialog();
     void openProjectSettings();
     void drawProjectSettingsDialog();
@@ -119,7 +121,8 @@ private:
     float m_tabGrabOffset = 0.0f; // mouse x inside the tab when it was pressed
 
     Dialog m_dialog = Dialog::None;
-    Document* m_dialogDoc = nullptr; // target of Save As / Confirm Close
+    Document* m_dialogDoc = nullptr;    // target of Save As / Confirm Close
+    std::filesystem::path m_deletePath; // the scene file Delete Scene asks about
     bool m_closeAfterSave = false;
 
     // Open dialog
@@ -137,6 +140,7 @@ private:
     float m_settingsHeight = 0.0f;
     int m_settingsMode = 0;
     float m_settingsGrid = 0.0f;
+    float m_settingsFont = 0.0f;
     ExportSettings m_settingsExport;
     PhysicsSettings m_settingsPhysics;
     std::string m_settingsBox2d;

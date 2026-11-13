@@ -68,8 +68,8 @@ void DetailsPanel::draw(Rectangle content, Scene& scene, History& history, Entit
     GuiDrawIcon(entityIcon(scene, selected), static_cast<int>(x + 12.0f), static_cast<int>(y + 4.0f), 1,
                 theme::kAccentHover);
     if (isRoot) {
-        ui::drawText(theme::bold(), name.c_str(), {x + 36.0f, y + (ui::kFieldHeight - theme::kFontSize) / 2.0f},
-                     theme::kFontSize, theme::kText);
+        ui::drawText(theme::bold(), name.c_str(), {x + 36.0f, y + (ui::kFieldHeight - theme::fontSize()) / 2.0f},
+                     theme::fontSize(), theme::kText);
         y += ui::kFieldHeight + kPadding;
         const char* about = scene.isWorld(selected) ? "Root of the scene." : "Root of the UI, laid out on the screen.";
         ui::label({x + 6.0f, y, w - 20.0f, ui::kFieldHeight}, about, theme::kTextFaint);
@@ -110,8 +110,9 @@ void DetailsPanel::draw(Rectangle content, Scene& scene, History& history, Entit
         GuiDrawIcon(m_collapsed[i] ? ICON_ARROW_RIGHT_FILL : ICON_ARROW_DOWN_FILL, static_cast<int>(header.x + 6.0f),
                     iconY, 1, theme::kTextFaint);
         GuiDrawIcon(type.icon, static_cast<int>(header.x + 26.0f), iconY, 1, theme::kTextDim);
-        ui::drawText(theme::bold(), type.name, {header.x + 48.0f, header.y + (kHeaderHeight - theme::kFontSize) / 2.0f},
-                     theme::kFontSize, theme::kText);
+        ui::drawText(theme::bold(), type.name,
+                     {header.x + 48.0f, header.y + (kHeaderHeight - theme::fontSize()) / 2.0f}, theme::fontSize(),
+                     theme::kText);
 
         if (type.removable) {
             if (ui::iconButton(removeButton, ICON_CROSS_SMALL, kRemoveColor)) {
