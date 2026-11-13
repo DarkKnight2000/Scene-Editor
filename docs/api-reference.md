@@ -38,7 +38,7 @@ For a scene `<name>` with struct type `<Name>Scene` (e.g. `hud` → `HudScene`):
 | `scene_manager_draw_ui(m)` | the current scene's UI |
 | `scene_manager_deinit(m)` | frees what the scenes' init created |
 
-## Screen scaling: `utils/scene_common.h`
+## Screen scaling: `generated/scene_common.h`
 
 | | |
 |---|---|

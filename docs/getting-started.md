@@ -12,22 +12,22 @@ The project is written to `<project>/export/` (or the Export folder set in Proje
 export/
   Makefile
   src/           project_main.c (an example main) and your own .c files
-  generated/     one .h/.c per scene (its struct and functions), scene_manager.h/.c
-  utils/         scene_common.h/.c (scaling, the shared types, drawing helpers)
+  generated/     one .h/.c per scene (its struct and functions), scene_manager.h/.c,
+                 scene_common.h/.c (scaling, the shared types, drawing helpers)
   box2d/         Box2D, when physics is on (see Physics)
   .vscode/       c_cpp_properties.json (IntelliSense)
   .gitignore     ignores bin/
   bin/           build output (made by the Makefile)
 ```
 
-- **Rewritten on every export:** everything in `generated/` and `utils/`.
+- **Rewritten on every export:** everything in `generated/`.
 - **Your choice:** the `Makefile`, `src/project_main.c`, the `.vscode` settings and the
   `.gitignore` follow the [export options](#export-options).
 - **Kept:** files you add, in `src/` or anywhere else.
 - **Designer-only sprites:** a sprite with **Export** unticked (in its Sprite section) is
   shown in the editor but left out of the C code, for guides and placeholders. Its entity
   and other components are still exported.
-- **Include paths:** `src/`, `generated/` and `utils/` are all include directories, so
+- **Include paths:** `src/` and `generated/` are both include directories, so
   any header can be included by its name alone: `#include "scene_manager.h"` gives you
   everything.
 

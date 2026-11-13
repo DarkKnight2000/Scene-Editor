@@ -13,7 +13,7 @@
 // Build and run it from the export folder with the export's own Makefile, swapping src/ for
 // debug/ and warnings for errors:
 //
-//   make BIN_DIR=bin/debug TARGET_NAME=debug INCLUDE_DIRS="debug generated utils"
+//   make BIN_DIR=bin/debug TARGET_NAME=debug INCLUDE_DIRS="debug generated"
 //        CFLAGS="-std=c11 -O2 -Wall -Wextra -Wpedantic -Werror" RAYLIB_SRC=...
 //   bin/debug/debug --frames 210
 //
