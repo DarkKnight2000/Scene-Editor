@@ -143,10 +143,10 @@ update a scene, in this order:
 
 **In the world** (between `scene_begin` and `scene_end`), use an entity's `pose` for its
 current transform (its position is the entity's centre), or `scene_box()` for the box of its
-collider. `scene_draw_texture()` draws a texture over the entity's sprite:
+collider. `scene_draw_entity_texture()` draws a texture over the entity's sprite:
 
 ```c
-scene_draw_texture(player_tex, scenes.level.player.pose, scenes.level.player.sprite.size, WHITE);
+scene_draw_entity_texture(player_tex, scenes.level.player, WHITE);
 
 const SceneBox b = scene_box(scenes.level.ground.pose, scenes.level.ground.collider.offset,
                              scenes.level.ground.collider.size);

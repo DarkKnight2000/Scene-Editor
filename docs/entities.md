@@ -94,15 +94,16 @@ anything drawn at an entity's pose lands where the editor shows it, at any windo
 ```c
 scene_begin();
 scene_level_draw(&level);
-scene_draw_texture(background, level.bg.pose, level.bg.sprite.size, WHITE);
-scene_draw_texture_rec(sheet, frames[frame], level.player.pose, level.player.sprite.size, WHITE);
+scene_draw_entity_texture(background, level.bg, WHITE);
+scene_draw_entity_texture_rec(sheet, frames[frame], level.player, WHITE);
 scene_end();
 ```
 
-`scene_draw_texture` stretches a texture over a box of the given size centred on the pose,
-usually the entity's sprite: it moves, rotates and scales with the entity, and a negative
-scale mirrors it. `scene_draw_texture_rec` draws part of a texture, e.g. a frame of a
-sprite sheet. raylib's own `DrawTexture` calls place a texture's top-left corner at the
+`scene_draw_entity_texture` stretches a texture over an entity's sprite: it moves, rotates
+and scales with the entity, and a negative scale mirrors it. The `_rec` version draws part of
+a texture, e.g. a frame of a sprite sheet. They work with any entity that has a sprite.
+`scene_draw_texture(texture, pose, size, tint)` and `scene_draw_texture_rec` do the same for
+any pose and size, e.g. a collider's box or an entity without a sprite. raylib's own `DrawTexture` calls place a texture's top-left corner at the
 point you give, while a pose's position is the entity's centre.
 
 **The World transform** moves entities' poses, not your own draw calls: with the World moved

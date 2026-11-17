@@ -1028,6 +1028,14 @@ void scene_draw_triangle(SceneSprite sprite, ScenePose pose);
 void scene_draw_texture(Texture2D texture, ScenePose pose, Vector2 size, Color tint);
 void scene_draw_texture_rec(Texture2D texture, Rectangle source, ScenePose pose, Vector2 size, Color tint);
 
+/* The same over an entity's sprite: scene_draw_entity_texture(hero_tex, level.player, WHITE).
+   Macros, so they take any entity type that has a sprite. Put a (Rectangle){...} source in
+   parentheses: a macro would split its commas into separate arguments. */
+#define scene_draw_entity_texture(texture, entity, tint) \
+    scene_draw_texture((texture), (entity).pose, (entity).sprite.size, (tint))
+#define scene_draw_entity_texture_rec(texture, source, entity, tint) \
+    scene_draw_texture_rec((texture), (source), (entity).pose, (entity).sprite.size, (tint))
+
 /* ----- UI: laid out on the Canvas in window pixels, sizes in canvas units ----- */
 
 typedef struct SceneUIRectTransform {
