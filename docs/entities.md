@@ -167,6 +167,9 @@ for (x = ground.center.x - ground.size.x / 2.0f; x < ground.center.x + ground.si
 /* Any box, rotated, with raylib: */
 DrawRectanglePro((Rectangle){ground.center.x, ground.center.y, ground.size.x, ground.size.y},
                  (Vector2){ground.size.x / 2.0f, ground.size.y / 2.0f}, ground.rotation, BROWN);
+
+/* Or a texture stretched over it: */
+scene_draw_texture_box(dirt_tex, ground, WHITE);
 ```
 
 - **Without physics:** colliders are exported with physics off too, so they work as plain

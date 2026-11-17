@@ -69,6 +69,7 @@ For a scene `<name>` with struct type `<Name>Scene` (e.g. `hud` → `HudScene`):
 | `void scene_draw_rectangle(SceneSprite sprite, ScenePose pose)` | also `scene_draw_circle`, `scene_draw_triangle` |
 | `void scene_draw_texture(Texture2D texture, ScenePose pose, Vector2 size, Color tint)` | a texture stretched over a box of `size` centred on the pose, e.g. an entity's sprite |
 | `void scene_draw_texture_rec(Texture2D texture, Rectangle source, ScenePose pose, Vector2 size, Color tint)` | the same with part of a texture (a sprite sheet frame) |
+| `void scene_draw_texture_box(Texture2D texture, SceneBox box, Color tint)` | a texture stretched over a box, e.g. a collider's from `scene_box`; also `scene_draw_texture_box_rec` with a source rectangle |
 | `scene_draw_entity_texture(texture, entity, tint)` | macro: `scene_draw_texture` over an entity's sprite (any entity type with a sprite) |
 | `scene_draw_entity_texture_rec(texture, source, entity, tint)` | macro: the same with part of a texture; put a `(Rectangle){...}` source in parentheses |
 

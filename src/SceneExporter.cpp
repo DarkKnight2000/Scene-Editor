@@ -1028,6 +1028,11 @@ void scene_draw_triangle(SceneSprite sprite, ScenePose pose);
 void scene_draw_texture(Texture2D texture, ScenePose pose, Vector2 size, Color tint);
 void scene_draw_texture_rec(Texture2D texture, Rectangle source, ScenePose pose, Vector2 size, Color tint);
 
+/* `texture` stretched over a box (centre, size, rotation), e.g. a collider's:
+   scene_draw_texture_box(ground_tex, scene_box(e.pose, e.collider.offset, e.collider.size), WHITE). */
+void scene_draw_texture_box(Texture2D texture, SceneBox box, Color tint);
+void scene_draw_texture_box_rec(Texture2D texture, Rectangle source, SceneBox box, Color tint);
+
 /* The same over an entity's sprite: scene_draw_entity_texture(hero_tex, level.player, WHITE).
    Macros, so they take any entity type that has a sprite. Put a (Rectangle){...} source in
    parentheses: a macro would split its commas into separate arguments. */
@@ -1214,6 +1219,15 @@ void scene_draw_texture_rec(Texture2D texture, Rectangle source, ScenePose pose,
     if (pose.scale.y < 0.0f) {
         source.height = -source.height;
     }
+    scene_draw_texture_box_rec(texture, source, box, tint);
+}
+
+void scene_draw_texture_box(Texture2D texture, SceneBox box, Color tint) {
+    const Rectangle whole = {0.0f, 0.0f, (float)texture.width, (float)texture.height};
+    scene_draw_texture_box_rec(texture, whole, box, tint);
+}
+
+void scene_draw_texture_box_rec(Texture2D texture, Rectangle source, SceneBox box, Color tint) {
     DrawTexturePro(texture, source, (Rectangle){box.center.x, box.center.y, box.size.x, box.size.y},
                    (Vector2){box.size.x / 2.0f, box.size.y / 2.0f}, box.rotation, tint);
 }
