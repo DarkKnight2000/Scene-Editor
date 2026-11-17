@@ -1021,6 +1021,13 @@ void scene_draw_rectangle(SceneSprite sprite, ScenePose pose);
 void scene_draw_circle(SceneSprite sprite, ScenePose pose);
 void scene_draw_triangle(SceneSprite sprite, ScenePose pose);
 
+/* `texture` stretched over a box of `size` centred at `pose` (moved, rotated and scaled with
+   it; a negative scale mirrors it), e.g. an entity's sprite:
+   scene_draw_texture(hero_tex, e.pose, e.sprite.size, WHITE). The _rec version draws the
+   `source` part of the texture, e.g. a frame of a sprite sheet. */
+void scene_draw_texture(Texture2D texture, ScenePose pose, Vector2 size, Color tint);
+void scene_draw_texture_rec(Texture2D texture, Rectangle source, ScenePose pose, Vector2 size, Color tint);
+
 /* ----- UI: laid out on the Canvas in window pixels, sizes in canvas units ----- */
 
 typedef struct SceneUIRectTransform {
@@ -1184,6 +1191,23 @@ void scene_draw_triangle(SceneSprite sprite, ScenePose pose) {
     const float hh = sprite.size.y / 2.0f;
     draw_triangle(place(pose, (Vector2){0.0f, -hh}), place(pose, (Vector2){-hw, hh}), place(pose, (Vector2){hw, hh}),
                   sprite.tint);
+}
+
+void scene_draw_texture(Texture2D texture, ScenePose pose, Vector2 size, Color tint) {
+    const Rectangle whole = {0.0f, 0.0f, (float)texture.width, (float)texture.height};
+    scene_draw_texture_rec(texture, whole, pose, size, tint);
+}
+
+void scene_draw_texture_rec(Texture2D texture, Rectangle source, ScenePose pose, Vector2 size, Color tint) {
+    const SceneBox box = scene_box(pose, (Vector2){0.0f, 0.0f}, size);
+    if (pose.scale.x < 0.0f) { /* a negative source size makes raylib mirror the texture */
+        source.width = -source.width;
+    }
+    if (pose.scale.y < 0.0f) {
+        source.height = -source.height;
+    }
+    DrawTexturePro(texture, source, (Rectangle){box.center.x, box.center.y, box.size.x, box.size.y},
+                   (Vector2){box.size.x / 2.0f, box.size.y / 2.0f}, box.rotation, tint);
 }
 
 Rectangle scene_ui_layout(Rectangle parent, SceneUIRectTransform t, float scale) {
