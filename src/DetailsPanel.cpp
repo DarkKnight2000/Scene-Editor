@@ -92,8 +92,7 @@ void DetailsPanel::draw(Rectangle content, Scene& scene, History& history, Entit
         y += ui::kFieldHeight + kPadding;
         const Rectangle exportBox{x + 36.0f, y + (ui::kFieldHeight - 18.0f) / 2.0f, 18.0f, 18.0f};
         ui::checkbox(exportBox, &entity.exported);
-        ui::label({x + 62.0f, y, w - 72.0f, ui::kFieldHeight},
-                  entity.exported ? "Preview and export" : "Preview only (and what follows it)",
+        ui::label({x + 62.0f, y, w - 72.0f, ui::kFieldHeight}, entity.exported ? "Preview and export" : "Preview only",
                   ui::styleColor(TEXT_COLOR_DISABLED));
     }
     y += ui::kFieldHeight + kPadding * 1.5f;
