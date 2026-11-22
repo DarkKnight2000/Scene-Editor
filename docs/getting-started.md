@@ -27,9 +27,10 @@ export/
 - **Git:** the export's `.gitignore` ignores the whole folder, so keep the code you want
   tracked outside it. To track the export instead, set `.gitignore` to "Never" in the
   [export options](#export-options) and delete the file.
-- **Designer-only sprites:** a sprite with **Export** unticked (in its Sprite section) is
-  shown in the editor but left out of the C code, for guides and placeholders. Its entity
-  and other components are still exported.
+- **Designer-only entities:** an entity or UI element with **Export** unticked (under its
+  name in the Details panel) is shown in the editor but left out of the C code, together with
+  everything that follows it, for guides and placeholders. They're dimmed in the Entities
+  panel.
 - **Include paths:** `src/` and `generated/` are both include directories, so
   any header can be included by its name alone: `#include "scene_manager.h"` gives you
   everything.

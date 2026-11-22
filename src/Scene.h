@@ -25,6 +25,9 @@ struct Entity {
     // The entity it follows: in the World tree its origin, in the Canvas tree its parent
     // element. Always in its own tree; kNoEntity only for the World and the Canvas.
     EntityId parent = kNoEntity;
+    // false: designer only. Shown in the editor but left out of the exported C, with
+    // everything that follows it (their placement depends on it).
+    bool exported = true;
 
     std::optional<TransformComponent> transform;
     std::optional<SpriteComponent> sprite;

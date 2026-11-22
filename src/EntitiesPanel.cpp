@@ -141,8 +141,15 @@ void EntitiesPanel::drawList(Rectangle content, Scene& scene, EntityId& selected
         }
 
         const bool isDragged = m_dragging && entity == m_pressed;
-        const Color textColor = isDragged ? theme::kTextFaint : isSelected ? WHITE : theme::kText;
-        const Color iconColor = isDragged ? theme::kTextFaint : isSelected ? theme::kAccentHover : theme::kTextDim;
+        // Designer-only (Export unticked, here or on something it follows): dimmed.
+        bool designerOnly = false;
+        for (const Entity* e = scene.find(entity); e != nullptr && !scene.isRoot(e->id); e = scene.find(e->parent)) {
+            designerOnly = designerOnly || !e->exported;
+        }
+        const Color textColor = isDragged || designerOnly ? theme::kTextFaint : isSelected ? WHITE : theme::kText;
+        const Color iconColor = isDragged || designerOnly ? theme::kTextFaint
+                                : isSelected              ? theme::kAccentHover
+                                                          : theme::kTextDim;
         // Guide line from the parent's icon down to this row.
         if (depth > 0) {
             const float guideX = row.x + indent - kIndent + 15.0f;

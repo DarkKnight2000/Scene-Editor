@@ -23,6 +23,7 @@ std::string capture(const Scene& scene, EntityId id) {
     j["name"] = e.name;
     j["origin"] = e.parent;
     j["index"] = scene.orderIndex(id);
+    j["export"] = e.exported;
     json& components = j["components"];
     components = json::object();
     for (const ComponentType& type : componentTypes()) {
@@ -236,6 +237,7 @@ void History::apply(Scene& scene, const Step& step, bool undo, EntityId& selecte
     for (const Target& t : targets) {
         Entity& e = scene.get(t.entity);
         e.name = t.state.value("name", "");
+        e.exported = t.state.value("export", true);
         const json& components = t.state["components"];
         for (const ComponentType& type : componentTypes()) {
             const auto it = components.find(type.key);

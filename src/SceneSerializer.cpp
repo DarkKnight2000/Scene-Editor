@@ -36,6 +36,9 @@ std::string serializeScene(const Scene& scene) {
             entry["canvas"] = true;
         } else {
             entry["origin"] = ids.at(e.parent);
+            if (!e.exported) {
+                entry["export"] = false; // designer only
+            }
         }
         json components = json::object();
         for (const ComponentType& type : componentTypes()) {
@@ -109,6 +112,12 @@ bool deserializeScene(const std::string& text, Scene& out, std::string& error) {
                 components.erase("boxCollider");
             }
             Entity& e = scene.get(id);
+            e.exported = scene.isRoot(id) || entry.value("export", true);
+            // Older files: "export" was on the Sprite, leaving the sprite out; now the entity.
+            if (const auto sprite = components.find("sprite");
+                sprite != components.end() && sprite->is_object() && !sprite->value("export", true)) {
+                e.exported = false;
+            }
             for (const ComponentType& type : componentTypes()) {
                 if (const auto data = components.find(type.key); data != components.end() && data->is_object()) {
                     type.load(e, *data);

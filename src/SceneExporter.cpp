@@ -254,19 +254,29 @@ bool exportScene(const Scene& scene, const std::string& sceneName, const std::fi
     const std::string type = sceneType(id);
     const std::string guard = "SCENE_" + upper(id) + "_H";
 
+    // Designer-only entities (Export unticked) are left out, and so is everything that follows
+    // them: their placement depends on them.
+    const auto exported = [&](const Entity& e) {
+        for (const Entity* a = &e; a != nullptr && !scene.isRoot(a->id); a = scene.find(a->parent)) {
+            if (!a->exported) {
+                return false;
+            }
+        }
+        return true;
+    };
+
     // Scene entities in drawing order; scene entities and UI elements in tree order (parents
     // first: poses and rectangles are computed in that order).
     std::vector<const Entity*> drawn;
     for (const Entity& e : scene.entities()) {
-        if (!scene.isRoot(e.id) && !e.rectTransform) {
+        if (!scene.isRoot(e.id) && !e.rectTransform && exported(e)) {
             drawn.push_back(&e);
         }
     }
     std::vector<const Entity*> tree;
     std::vector<const Entity*> ui;
     for (const HierarchyRow& row : scene.hierarchy()) {
-        if (!scene.isRoot(row.entity)) {
-            const Entity& e = scene.get(row.entity);
+        if (const Entity& e = scene.get(row.entity); !scene.isRoot(row.entity) && exported(e)) {
             (e.rectTransform ? ui : tree).push_back(&e);
         }
     }
@@ -305,7 +315,7 @@ bool exportScene(const Scene& scene, const std::string& sceneName, const std::fi
         return physics && e->platformer && e->rigidbody && e->rigidbody->type == BodyType::Dynamic;
     };
     const auto fieldsOf = [&](const Entity* e) {
-        return EntityFields{.sprite = e->sprite && e->sprite->exported,
+        return EntityFields{.sprite = e->sprite.has_value(),
                             .collider = e->collider.has_value(),
                             .body = physics && (e->rigidbody || e->collider),
                             .platformer = hasPlatformer(e)};
@@ -408,7 +418,7 @@ typedef struct {{type}} {
       << "        .world = " << transformInit(*scene.get(scene.world()).transform) << ",\n";
     for (const Entity* e : drawn) {
         c << "        ." << field.at(e->id) << " = {.transform = " << transformInit(*e->transform);
-        if (const auto& sprite = e->sprite; sprite && sprite->exported) {
+        if (const auto& sprite = e->sprite) {
             c << ", .sprite = {" << pair(sprite->size) << ", " << rgba(sprite->tint) << "}, .visible = true";
         }
         if (const auto& col = e->collider) {
@@ -523,7 +533,7 @@ typedef struct {{type}} {
           << "    " << prefix << "_update_poses(s);\n";
         for (const Entity* e : drawn) {
             const auto& sprite = e->sprite;
-            if (sprite && sprite->exported) {
+            if (sprite) {
                 c << "    if (" << ref(e) << ".visible) scene_draw_" << shapeName(sprite->shape) << "(" << ref(e)
                   << ".sprite, " << ref(e) << ".pose);\n";
             }

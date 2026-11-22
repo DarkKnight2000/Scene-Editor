@@ -117,8 +117,10 @@ const ScenePose p = scene_child_pose(world, (SceneTransform){.position = {100.0f
 DrawCircleV(p.position, 10.0f * p.scale.x, RED); /* 100 units right of the origin, moving with the World */
 ```
 
-**Hiding the placeholder:** set `visible = false` to draw your own art instead of the
-sprite, or untick the sprite's **Export** box in the editor so it isn't exported at all.
+**Hiding the placeholder:** set `visible = false` (e.g. right after `init`) to draw your own
+art instead of the sprite; its size stays available for `scene_draw_entity_texture`. To leave
+an entity out of the C code altogether, untick **Export** under its name in the editor: it
+stays in the editor as a guide, and so does everything that follows it.
 
 **A point attached to an entity**, e.g. a muzzle 20 units in front of a turret:
 

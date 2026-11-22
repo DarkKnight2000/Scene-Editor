@@ -86,6 +86,14 @@ void DetailsPanel::draw(Rectangle content, Scene& scene, History& history, Entit
             deleteRequested = true;
         }
         ui::tooltip(deleteButton, "Delete the entity");
+
+        // Export: unticked, the entity (and what follows it) stays in the editor only.
+        y += ui::kFieldHeight + kPadding;
+        const Rectangle exportBox{x + 36.0f, y + (ui::kFieldHeight - 18.0f) / 2.0f, 18.0f, 18.0f};
+        ui::checkbox(exportBox, &entity.exported);
+        ui::label({x + 62.0f, y, w - 72.0f, ui::kFieldHeight},
+                  entity.exported ? "Export to the C code" : "Designer only: not exported, nor what follows it",
+                  ui::styleColor(TEXT_COLOR_DISABLED));
     }
     y += ui::kFieldHeight + kPadding * 1.5f;
 
