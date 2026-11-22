@@ -60,18 +60,15 @@ body in it.
 Physics happens in the World's own space, so moving the World transform (for example for
 screen shake) moves the picture, not the bodies.
 
-**Static boxes from window pixels:** `scene_create_static_screen_box(world, rect)` adds a
-static box body covering `rect`, a window-pixel `Rectangle` (top-left corner and size), for
-example a floor along the bottom of the window:
+**Static boxes:** `scene_create_static_box(world, rect)` adds a static box body covering
+`rect`, a `Rectangle` in scene units (top-left corner and size). The scene's origin is the
+centre of the design area, so a floor along its bottom edge is:
 
 ```c
-const float w = (float)GetScreenWidth();
-const float h = (float)GetScreenHeight();
-scene_create_static_screen_box(level.physics_world, (Rectangle){0.0f, h - 20.0f, w, 20.0f});
+const float w = SCENE_DESIGN_WIDTH;
+const float h = SCENE_DESIGN_HEIGHT;
+scene_create_static_box(level.physics_world, (Rectangle){-w / 2.0f, h / 2.0f - 20.0f, w, 20.0f});
 ```
-
-The box goes where that rectangle is when you create it, and stays there in the scene if
-the window is resized later. It assumes the World transform hasn't been moved.
 
 ## Moving bodies
 
