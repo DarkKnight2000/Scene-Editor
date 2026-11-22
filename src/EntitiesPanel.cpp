@@ -141,7 +141,7 @@ void EntitiesPanel::drawList(Rectangle content, Scene& scene, EntityId& selected
         }
 
         const bool isDragged = m_dragging && entity == m_pressed;
-        // Designer-only (Export unticked, here or on something it follows): dimmed.
+        // Preview only (unticked here or on something it follows: not exported): dimmed.
         bool designerOnly = false;
         for (const Entity* e = scene.find(entity); e != nullptr && !scene.isRoot(e->id); e = scene.find(e->parent)) {
             designerOnly = designerOnly || !e->exported;

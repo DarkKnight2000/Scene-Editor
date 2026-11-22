@@ -23,41 +23,76 @@ std::filesystem::path projectExportDir(const Project& project) {
     return project.exportPath();
 }
 
+std::filesystem::path projectPreviewDir(const Project& project) {
+    return project.root() / ".sceneeditor" / "play";
+}
+
+namespace {
+// Play: your files from the export's src/, and its Makefile and project_main.c when you keep
+// your own, in the preview. Earlier copies go first, so files you've since removed don't linger
+// (a project_main.c just generated for the preview stays).
+void copyYourFiles(const std::filesystem::path& exportDir, const std::filesystem::path& previewDir, bool makefile,
+                   bool projectMain) {
+    std::error_code ec;
+    for (const auto& entry : std::filesystem::directory_iterator(previewDir / "src", ec)) {
+        if (entry.is_regular_file() && (projectMain || entry.path().filename() != "project_main.c")) {
+            std::filesystem::remove(entry.path(), ec);
+        }
+    }
+    std::filesystem::create_directories(previewDir / "src", ec);
+    for (const auto& entry : std::filesystem::directory_iterator(exportDir / "src", ec)) {
+        if (entry.is_regular_file() && (projectMain || entry.path().filename() != "project_main.c")) {
+            std::filesystem::copy_file(entry.path(), previewDir / "src" / entry.path().filename(),
+                                       std::filesystem::copy_options::overwrite_existing, ec);
+        }
+    }
+    if (makefile) {
+        std::filesystem::copy_file(exportDir / "Makefile", previewDir / "Makefile",
+                                   std::filesystem::copy_options::overwrite_existing, ec);
+    }
+}
+} // namespace
+
 bool exportProject(const Project& project,
                    const std::function<const Scene*(const std::filesystem::path& file)>& openScene,
-                   std::vector<ExportedScene>* exported, const std::string& startScene) {
-    const std::filesystem::path outDir = projectExportDir(project);
+                   std::vector<ExportedScene>* exported, const std::string& startScene, bool preview) {
+    const std::filesystem::path exportDir = projectExportDir(project);
+    const std::filesystem::path outDir = preview ? projectPreviewDir(project) : exportDir;
 
-    // Files you may edit by hand, and when Project Settings says to write them.
+    // Files you may edit by hand, and when Project Settings says to write them. Play decides
+    // the same way, from the export folder, so the preview builds what Export would.
     const ExportSettings& options = project.exportSettings;
     struct EditableFile {
-        std::filesystem::path path;
+        std::filesystem::path name;
         ExportPolicy policy;
         bool write = false;
     };
     EditableFile editable[] = {
-        {outDir / "Makefile", options.makefile},
-        {outDir / "src" / "project_main.c", options.projectMain},
-        {outDir / ".vscode" / "c_cpp_properties.json", options.vscodeSettings},
-        {outDir / ".gitignore", options.gitignore},
+        {"Makefile", options.makefile},
+        {std::filesystem::path("src") / "project_main.c", options.projectMain},
+        {std::filesystem::path(".vscode") / "c_cpp_properties.json", options.vscodeSettings},
+        {".gitignore", options.gitignore},
     };
     std::vector<std::filesystem::path> keep;
     std::string notWritten;
     for (EditableFile& file : editable) {
         std::error_code exists;
-        file.write = file.policy == ExportPolicy::Always ||
-                     (file.policy == ExportPolicy::IfMissing && !std::filesystem::exists(file.path, exists));
+        file.write = file.policy == ExportPolicy::Always || (file.policy == ExportPolicy::IfMissing &&
+                                                             !std::filesystem::exists(exportDir / file.name, exists));
         if (!file.write) {
-            keep.push_back(file.path);
-            notWritten += (notWritten.empty() ? "" : ", ") + file.path.filename().string() + " (" +
+            keep.push_back(outDir / file.name);
+            notWritten += (notWritten.empty() ? "" : ", ") + file.name.filename().string() + " (" +
                           (file.policy == ExportPolicy::Never ? "never" : "already there") + ")";
         }
+    }
+    if (preview) {
+        editable[2].write = editable[3].write = false; // Play doesn't need these
     }
 
     // Start clean: drop everything an earlier export generated (renamed / deleted scenes,
     // older formats), except the files that won't be written again. Files the user added
     // to the folder are kept.
-    if (const int removed = removeGeneratedFiles(outDir, keep); removed > 0) {
+    if (const int removed = removeGeneratedFiles(outDir, keep); removed > 0 && !preview) {
         logInfo("Export: replacing " + std::to_string(removed) + " previously generated file(s)");
     }
 
@@ -104,13 +139,15 @@ bool exportProject(const Project& project,
                        " has rigidbodies, but physics is off in Project Settings: they aren't exported");
         }
         ExportedScene info;
-        if (!exportScene(*scene, name, outDir, project.physics.enabled, info, error)) {
+        if (!exportScene(*scene, name, outDir, project.physics.enabled, preview, info, error)) {
             logError("Export: " + file.filename().string() + ": " + error);
             ++failed;
             continue;
         }
         identifiers.push_back(id);
-        logInfo("Exported " + id + ".h/.c  (" + info.type + ", SCENE_ID_" + upperId(id) + ")");
+        if (!preview) {
+            logInfo("Exported " + id + ".h/.c  (" + info.type + ", SCENE_ID_" + upperId(id) + ")");
+        }
         scenes.push_back(std::move(info));
     }
 
@@ -120,7 +157,7 @@ bool exportProject(const Project& project,
     }
     std::string error;
     bool usable = !scenes.empty();
-    if (usable && !(writeSceneCommon(outDir, project.display, project.physics, entityTypes, error) &&
+    if (usable && !(writeSceneCommon(outDir, project.display, project.physics, entityTypes, preview, error) &&
                     writeSceneManager(scenes, outDir, startScene, error) &&
                     (!editable[1].write || writeProjectMain(project.name, outDir, error)) &&
                     (!editable[0].write || writeMakefile(project.name, outDir, error)) &&
@@ -130,7 +167,9 @@ bool exportProject(const Project& project,
         ++failed;
         usable = false;
     }
-    if (!notWritten.empty()) {
+    if (preview) {
+        copyYourFiles(exportDir, outDir, !editable[0].write, !editable[1].write);
+    } else if (!notWritten.empty()) {
         logInfo("Export: not written, as set in Project Settings: " + notWritten);
     }
     if (usable && project.physics.enabled && !writeBox2D(outDir, project.box2dPath(), error)) {
@@ -141,8 +180,8 @@ bool exportProject(const Project& project,
     if (files.empty()) {
         logWarning("Export: the project has no saved scenes yet");
     } else {
-        logInfo("Export finished: " + std::to_string(scenes.size()) + " scene(s) to " + outDir.string() +
-                (failed > 0 ? " (" + std::to_string(failed) + " failed)" : ""));
+        logInfo(std::string(preview ? "Play: preview of " : "Export finished: ") + std::to_string(scenes.size()) +
+                " scene(s) in " + outDir.string() + (failed > 0 ? " (" + std::to_string(failed) + " failed)" : ""));
     }
     if (exported != nullptr) {
         *exported = std::move(scenes);

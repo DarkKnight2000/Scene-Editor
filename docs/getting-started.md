@@ -2,10 +2,13 @@
 
 ## Exporting
 
-In the editor, use **Export** (Ctrl+E) or **Play** (F5, which exports, builds and runs).
-Both export every scene. Play also makes the game start in the scene you're editing (the
-active tab); Export starts it in the first scene. See `SCENE_ID_START` in
-[Scenes](scenes.md#the-scenemanager).
+In the editor, use **Export** (Ctrl+E) to export every scene. The game starts in the first
+scene; see `SCENE_ID_START` in [Scenes](scenes.md#the-scenemanager).
+
+**Play** (F5) builds and runs a preview instead, in `<project>/.sceneeditor/play/`, and leaves
+the export alone. The preview starts in the scene you're editing, outlines the colliders
+(green: solid, yellow: trigger), and includes "Preview only" entities. It uses your files
+from the export's `src/`, and your Makefile and `project_main.c` if you keep your own.
 The project is written to `<project>/export/` (or the Export folder set in Project Settings):
 
 ```text
@@ -27,10 +30,10 @@ export/
 - **Git:** the export's `.gitignore` ignores the whole folder, so keep the code you want
   tracked outside it. To track the export instead, set `.gitignore` to "Never" in the
   [export options](#export-options) and delete the file.
-- **Designer-only entities:** an entity or UI element with **Export** unticked (under its
-  name in the Details panel) is shown in the editor but left out of the C code, together with
-  everything that follows it, for guides and placeholders. They're dimmed in the Entities
-  panel.
+- **Preview-only entities:** an entity or UI element with its checkbox unticked (under its
+  name in the Details panel: "Preview only") is in the editor and in Play's preview, but left
+  out of the export, together with everything that follows it. Use it for guides and test
+  objects. They're dimmed in the Entities panel.
 - **Include paths:** `src/` and `generated/` are both include directories, so
   any header can be included by its name alone: `#include "scene_manager.h"` gives you
   everything.

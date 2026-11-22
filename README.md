@@ -36,7 +36,7 @@ well, while staying out of the main game code.
   bodies.
 - **Platformer controller:** a component that makes a body a playable character: run,
   jump, coyote time, jump buffering and variable jump height, tuned in the editor.
-- **Play:** export, build and run the game from the editor (F5).
+- **Play:** build and run a preview of the game from the editor (F5), with the colliders outlined.
 
 ![The physics scene, with the triangle wedge's collider selected among box, circle and triangle colliders](docs/images/editor-physics.png)
 

@@ -976,18 +976,20 @@ void Workspace::play() {
     // Start in the scene being edited (a saved one; otherwise the first scene).
     const Document& doc = active();
     const std::string startScene = doc.path.empty() ? std::string() : doc.path.stem().string();
-    if (exportProject(startScene)) {
+    // A preview of its own (.sceneeditor/play): with "Preview only" entities and collider
+    // outlines, while the export folder stays as Export last wrote it.
+    if (exportProject(startScene, /*preview=*/true)) {
         if (!startScene.empty()) {
             logInfo("Play: starting in " + startScene);
         }
-        const std::filesystem::path outDir = projectExportDir(m_project);
+        const std::filesystem::path outDir = projectPreviewDir(m_project);
         m_runner.play(outDir, exportedExecutable(outDir, m_project.name));
     } else {
         logError("Play: nothing to run, the export failed");
     }
 }
 
-bool Workspace::exportProject(const std::string& startScene) {
+bool Workspace::exportProject(const std::string& startScene, bool preview) {
     // Save open scenes first (Export and Play both come here), so the scene files match what
     // gets exported. Never-saved scenes have no file yet, so they can't be exported.
     for (const auto& doc : m_docs) {
@@ -1014,7 +1016,7 @@ bool Workspace::exportProject(const std::string& startScene) {
             }
             return nullptr;
         },
-        nullptr, startScene);
+        nullptr, startScene, preview);
 }
 
 // --- Session ---

@@ -119,8 +119,9 @@ DrawCircleV(p.position, 10.0f * p.scale.x, RED); /* 100 units right of the origi
 
 **Hiding the placeholder:** set `visible = false` (e.g. right after `init`) to draw your own
 art instead of the sprite; its size stays available for `scene_draw_entity_texture`. To leave
-an entity out of the C code altogether, untick **Export** under its name in the editor: it
-stays in the editor as a guide, and so does everything that follows it.
+an entity out of the export altogether, untick its checkbox under its name in the editor
+("Preview only"): it stays in the editor and Play's preview, and so does everything that
+follows it.
 
 **A point attached to an entity**, e.g. a muzzle 20 units in front of a turret:
 

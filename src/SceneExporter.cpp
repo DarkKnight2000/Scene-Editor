@@ -248,15 +248,18 @@ std::string transformInit(const TransformComponent& t) {
 } // namespace
 
 bool exportScene(const Scene& scene, const std::string& sceneName, const std::filesystem::path& outDir, bool physics,
-                 ExportedScene& info, std::string& error) {
+                 bool preview, ExportedScene& info, std::string& error) {
     const std::string id = sceneIdentifier(sceneName);
     const std::string prefix = "scene_" + id;
     const std::string type = sceneType(id);
     const std::string guard = "SCENE_" + upper(id) + "_H";
 
-    // Designer-only entities (Export unticked) are left out, and so is everything that follows
-    // them: their placement depends on them.
+    // "Preview only" entities (Export unticked) are left out of exports, and so is everything
+    // that follows them: their placement depends on them. Play's preview has them all.
     const auto exported = [&](const Entity& e) {
+        if (preview) {
+            return true; // Play shows "Preview only" entities too
+        }
         for (const Entity* a = &e; a != nullptr && !scene.isRoot(a->id); a = scene.find(a->parent)) {
             if (!a->exported) {
                 return false;
@@ -536,6 +539,14 @@ typedef struct {{type}} {
             if (sprite) {
                 c << "    if (" << ref(e) << ".visible) scene_draw_" << shapeName(sprite->shape) << "(" << ref(e)
                   << ".sprite, " << ref(e) << ".pose);\n";
+            }
+        }
+        if (preview) {
+            // Play only: where the colliders are, over the sprites.
+            for (const Entity* e : drawn) {
+                if (e->collider) {
+                    c << "    scene_draw_collider_outline(" << ref(e) << ".pose, " << ref(e) << ".collider);\n";
+                }
             }
         }
         c << "}\n";
@@ -870,10 +881,44 @@ std::string entityTypeCode(EntityFields fields) {
     return code + "} " + name + ";\n";
 }
 
+// Play's preview only (writeSceneCommon with `preview`): collider outlines.
+constexpr const char* kPreviewDecl = R"GEN(
+/* Play's preview only, not in exports: a collider's outline, green (a trigger's yellow). */
+void scene_draw_collider_outline(ScenePose pose, SceneCollider collider);
+)GEN";
+
+constexpr const char* kPreviewSource = R"GEN(
+void scene_draw_collider_outline(ScenePose pose, SceneCollider collider) {
+    const Color color = collider.is_trigger ? (Color){240, 200, 80, 255} : (Color){90, 220, 120, 255};
+    const float thick = 2.0f / scene_camera().zoom; /* about 2 window pixels */
+    const Vector2 o = collider.offset;
+    const float hw = collider.size.x / 2.0f;
+    const float hh = collider.size.y / 2.0f;
+    int i;
+    if (collider.shape == SCENE_COLLIDER_CIRCLE) {
+        const float r = collider.radius * fmaxf(fabsf(pose.scale.x), fabsf(pose.scale.y));
+        DrawRing(place(pose, o), fmaxf(r - thick / 2.0f, 0.0f), r + thick / 2.0f, 0.0f, 360.0f, 48, color);
+    } else if (collider.shape == SCENE_COLLIDER_TRIANGLE) {
+        const Vector2 p[3] = {place(pose, (Vector2){o.x, o.y - hh}), place(pose, (Vector2){o.x - hw, o.y + hh}),
+                              place(pose, (Vector2){o.x + hw, o.y + hh})};
+        for (i = 0; i < 3; ++i) {
+            DrawLineEx(p[i], p[(i + 1) % 3], thick, color);
+        }
+    } else {
+        const Vector2 p[4] = {place(pose, (Vector2){o.x - hw, o.y - hh}), place(pose, (Vector2){o.x + hw, o.y - hh}),
+                              place(pose, (Vector2){o.x + hw, o.y + hh}), place(pose, (Vector2){o.x - hw, o.y + hh})};
+        for (i = 0; i < 4; ++i) {
+            DrawLineEx(p[i], p[(i + 1) % 4], thick, color);
+        }
+    }
+}
+)GEN";
+
 } // namespace
 
 bool writeSceneCommon(const std::filesystem::path& outDir, const DisplaySettings& display,
-                      const PhysicsSettings& physics, const std::set<EntityFields>& entityTypes, std::string& error) {
+                      const PhysicsSettings& physics, const std::set<EntityFields>& entityTypes, bool preview,
+                      std::string& error) {
     std::string entityTypesCode;
     for (const EntityFields& fields : entityTypes) {
         if (fields != EntityFields{}) {
@@ -892,6 +937,8 @@ bool writeSceneCommon(const std::filesystem::path& outDir, const DisplaySettings
         {"gravity_x", floatLiteral(physics.gravityX)},
         {"gravity_y", floatLiteral(physics.gravityY)},
         {"entity_types", entityTypesCode},
+        {"preview_decl", preview ? kPreviewDecl : ""},
+        {"preview_source", preview ? kPreviewSource : ""},
     };
 
     const std::string h = fill(R"GEN({{marker}}: code shared by every exported scene. Do not edit.
@@ -1125,7 +1172,7 @@ void scene_body_to_entity(b2BodyId body, SceneEntity *entity, ScenePose parent);
    coyote time, jump buffer, jump cut, acceleration. The scene's _step calls it. */
 void scene_platformer_update(ScenePlatformer *p, b2BodyId body, float dt);
 #endif
-
+{{preview_decl}}
 #ifdef __cplusplus
 }
 #endif
@@ -1508,7 +1555,7 @@ void scene_platformer_update(ScenePlatformer *p, b2BodyId body, float dt) {
     b2Body_SetLinearVelocity(body, (b2Vec2){vx / SCENE_PIXELS_PER_METER, vy / SCENE_PIXELS_PER_METER});
 }
 #endif
-)GEN",
+{{preview_source}})GEN",
                                values);
 
     const std::filesystem::path dir = outDir / kGeneratedDir;

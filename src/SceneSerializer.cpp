@@ -37,7 +37,7 @@ std::string serializeScene(const Scene& scene) {
         } else {
             entry["origin"] = ids.at(e.parent);
             if (!e.exported) {
-                entry["export"] = false; // designer only
+                entry["export"] = false; // preview only
             }
         }
         json components = json::object();

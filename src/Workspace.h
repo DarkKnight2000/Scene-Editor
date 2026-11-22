@@ -73,8 +73,9 @@ private:
 
     // Exports every scene in the project to <project>/export as C (see SceneExporter), after
     // saving the open scenes. The game starts in `startScene` (empty: the first scene).
-    // Returns false if nothing usable was exported.
-    bool exportProject(const std::string& startScene = {});
+    // Returns false if nothing usable was exported. With `preview`, Play's preview instead (see
+    // ::exportProject).
+    bool exportProject(const std::string& startScene = {}, bool preview = false);
 
     // Play: export (starting in the scene shown in the active tab), then build the game with
     // the exported Makefile and run it.
