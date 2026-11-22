@@ -1168,6 +1168,11 @@ void scene_add_collider(b2BodyId body, Vector2 scale, SceneCollider collider, Sc
 void scene_physics_advance(b2WorldId world, float *time, float dt);
 void scene_body_to_entity(b2BodyId body, SceneEntity *entity, ScenePose parent);
 
+/* A static box body covering `rect` in window pixels (top-left corner and size), e.g. a wall
+   along a window edge. Placed where the design area is on screen now: it doesn't follow later
+   window resizes. Physics is in the World's own space, so this assumes the World isn't moved. */
+b2BodyId scene_create_static_screen_box(b2WorldId world, Rectangle rect);
+
 /* Moves a platformer character for this frame (before the physics steps): input, ground,
    coyote time, jump buffer, jump cut, acceleration. The scene's _step calls it. */
 void scene_platformer_update(ScenePlatformer *p, b2BodyId body, float dt);
@@ -1475,6 +1480,19 @@ void scene_body_to_entity(b2BodyId body, SceneEntity *entity, ScenePose parent) 
         t->position.y = (dx * s + dy * c) / scale.y;
     }
     t->rotation = rotation - parent_rotation;
+}
+
+b2BodyId scene_create_static_screen_box(b2WorldId world, Rectangle rect) {
+    const Camera2D camera = scene_camera();
+    const Vector2 center = GetScreenToWorld2D((Vector2){rect.x + rect.width / 2.0f, rect.y + rect.height / 2.0f}, camera);
+    const float to_meters = 1.0f / (camera.zoom * SCENE_PIXELS_PER_METER);
+    b2BodyDef def = b2DefaultBodyDef(); /* static */
+    def.position = scene_to_meters(center);
+    const b2BodyId body = b2CreateBody(world, &def);
+    const b2Polygon box = b2MakeBox(fabsf(rect.width) / 2.0f * to_meters, fabsf(rect.height) / 2.0f * to_meters);
+    const b2ShapeDef shape = b2DefaultShapeDef();
+    b2CreatePolygonShape(body, &shape, &box);
+    return body;
 }
 
 /* Standing on something: a contact that pushes the body up (y points down). */
