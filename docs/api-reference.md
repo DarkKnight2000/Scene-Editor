@@ -98,7 +98,8 @@ For a scene `<name>` with struct type `<Name>Scene` (e.g. `hud` → `HudScene`):
 | `SCENE_PIXELS_PER_METER` | scene units per metre |
 | `SCENE_GRAVITY_X`, `SCENE_GRAVITY_Y` | m/s², y down |
 | `b2Vec2 scene_to_meters(Vector2 v)`, `Vector2 scene_to_scene_units(b2Vec2 m)` | unit conversion |
-| `b2BodyId scene_create_static_box(b2WorldId world, Rectangle rect)` | a static box body covering `rect` (top-left corner and size, scene units) |
+| `b2BodyId scene_create_static_box(b2WorldId physics_world, SceneTransform world, Rectangle rect)` | a static box body covering `rect` (top-left corner and size, scene units), placed through the World transform `world` |
+| `void scene_physics_draw_debug(b2WorldId physics_world, SceneTransform world)` | outlines every shape and joint, coloured by state (Box2D's `b2World_Draw`); between `scene_begin` and `scene_end` |
 | `ScenePlatformer` | a platformer controller: `move_speed`, `acceleration`, `air_control`, `jump_height`, `coyote_time`, `jump_buffer`, `jump_cut`, `max_fall_speed`; input `manual_input`, `move`, `jump_pressed`, `jump_held`; state `grounded`, `coyote_left`, `buffer_left`, `rising` |
 | `void scene_platformer_update(ScenePlatformer *p, b2BodyId body, float dt)` | moves a platformer character for one frame; called by the scene's `_step` |
 

@@ -1168,9 +1168,16 @@ void scene_add_collider(b2BodyId body, Vector2 scale, SceneCollider collider, Sc
 void scene_physics_advance(b2WorldId world, float *time, float dt);
 void scene_body_to_entity(b2BodyId body, SceneEntity *entity, ScenePose parent);
 
-/* A static box body covering `rect` in scene units (top-left corner and size), e.g. a wall
-   along an edge of the design area. In the World's own space, like every body. */
-b2BodyId scene_create_static_box(b2WorldId world, Rectangle rect);
+/* A static box body covering `rect` in the scene (top-left corner and size, scene units),
+   e.g. a wall along an edge of the design area. `world` is the scene's World transform
+   (s->world): bodies live in its own space, so the box is placed through it, and then moves
+   and zooms with the World like the entities. */
+b2BodyId scene_create_static_box(b2WorldId physics_world, SceneTransform world, Rectangle rect);
+
+/* Draws every shape and joint in the physics world with Box2D's debug drawing (b2World_Draw),
+   coloured by state (static, awake, asleep, ...). Call between scene_begin and scene_end;
+   `world` is the scene's World transform (s->world), so the outlines sit on the entities. */
+void scene_physics_draw_debug(b2WorldId physics_world, SceneTransform world);
 
 /* Moves a platformer character for this frame (before the physics steps): input, ground,
    coyote time, jump buffer, jump cut, acceleration. The scene's _step calls it. */
@@ -1481,15 +1488,105 @@ void scene_body_to_entity(b2BodyId body, SceneEntity *entity, ScenePose parent) 
     t->rotation = rotation - parent_rotation;
 }
 
-b2BodyId scene_create_static_box(b2WorldId world, Rectangle rect) {
+b2BodyId scene_create_static_box(b2WorldId physics_world, SceneTransform world, Rectangle rect) {
+    /* From the scene into the World's own space: undo its position, rotation and scale. */
+    const float sx = world.scale.x != 0.0f ? world.scale.x : 1.0f;
+    const float sy = world.scale.y != 0.0f ? world.scale.y : 1.0f;
+    const float c = cosf(-world.rotation * DEG2RAD);
+    const float s = sinf(-world.rotation * DEG2RAD);
+    const float dx = rect.x + rect.width / 2.0f - world.position.x;
+    const float dy = rect.y + rect.height / 2.0f - world.position.y;
     b2BodyDef def = b2DefaultBodyDef(); /* static */
-    def.position = scene_to_meters((Vector2){rect.x + rect.width / 2.0f, rect.y + rect.height / 2.0f});
-    const b2BodyId body = b2CreateBody(world, &def);
-    const b2Polygon box = b2MakeBox(fabsf(rect.width) / 2.0f / SCENE_PIXELS_PER_METER,
-                                    fabsf(rect.height) / 2.0f / SCENE_PIXELS_PER_METER);
+    def.position = scene_to_meters((Vector2){(dx * c - dy * s) / sx, (dx * s + dy * c) / sy});
+    def.rotation = b2MakeRot(-world.rotation * DEG2RAD);
+    const b2BodyId body = b2CreateBody(physics_world, &def);
+    const b2Polygon box = b2MakeBox(fabsf(rect.width / sx) / 2.0f / SCENE_PIXELS_PER_METER,
+                                    fabsf(rect.height / sy) / 2.0f / SCENE_PIXELS_PER_METER);
     const b2ShapeDef shape = b2DefaultShapeDef();
     b2CreatePolygonShape(body, &shape, &box);
     return body;
+}
+
+/* scene_physics_draw_debug: Box2D's drawing callbacks, in raylib. */
+typedef struct DebugDraw {
+    ScenePose world;
+    float pixel; /* one window pixel, in scene units */
+} DebugDraw;
+
+static Color debug_color(b2HexColor c) {
+    return (Color){(unsigned char)(c >> 16), (unsigned char)(c >> 8), (unsigned char)c, 255};
+}
+
+/* A Box2D point (metres, in the World's own space) in the scene. */
+static Vector2 debug_point(const DebugDraw *d, b2Vec2 p) {
+    return place(d->world, scene_to_scene_units(p));
+}
+
+static void debug_line(const DebugDraw *d, b2Vec2 a, b2Vec2 b, b2HexColor color) {
+    DrawLineEx(debug_point(d, a), debug_point(d, b), 1.5f * d->pixel, debug_color(color));
+}
+
+static void debug_polygon(const b2Vec2 *v, int count, b2HexColor color, void *context) {
+    for (int i = 0; i < count; ++i) {
+        debug_line(context, v[i], v[(i + 1) % count], color);
+    }
+}
+
+static void debug_solid_polygon(b2Transform t, const b2Vec2 *v, int count, float radius, b2HexColor color,
+                                void *context) {
+    (void)radius; /* rounded corners are drawn sharp */
+    for (int i = 0; i < count; ++i) {
+        debug_line(context, b2TransformPoint(t, v[i]), b2TransformPoint(t, v[(i + 1) % count]), color);
+    }
+}
+
+static void debug_circle(b2Vec2 center, float radius, b2HexColor color, void *context) {
+    b2Vec2 previous = {center.x + radius, center.y};
+    for (int i = 1; i <= 32; ++i) {
+        const float angle = (float)i * 2.0f * PI / 32.0f;
+        const b2Vec2 next = {center.x + radius * cosf(angle), center.y + radius * sinf(angle)};
+        debug_line(context, previous, next, color);
+        previous = next;
+    }
+}
+
+static void debug_solid_circle(b2Transform t, float radius, b2HexColor color, void *context) {
+    debug_circle(t.p, radius, color, context);
+    debug_line(context, t.p, b2TransformPoint(t, (b2Vec2){radius, 0.0f}), color); /* shows its rotation */
+}
+
+static void debug_capsule(b2Vec2 p1, b2Vec2 p2, float radius, b2HexColor color, void *context) {
+    const b2Vec2 axis = b2Normalize(b2Sub(p2, p1));
+    const b2Vec2 side = {-axis.y * radius, axis.x * radius};
+    debug_circle(p1, radius, color, context);
+    debug_circle(p2, radius, color, context);
+    debug_line(context, b2Add(p1, side), b2Add(p2, side), color);
+    debug_line(context, b2Sub(p1, side), b2Sub(p2, side), color);
+}
+
+static void debug_segment(b2Vec2 a, b2Vec2 b, b2HexColor color, void *context) {
+    debug_line(context, a, b, color);
+}
+
+static void debug_dot(b2Vec2 p, float size, b2HexColor color, void *context) {
+    const DebugDraw *d = context;
+    DrawCircleV(debug_point(d, p), size / 2.0f * d->pixel, debug_color(color)); /* size: window pixels */
+}
+
+void scene_physics_draw_debug(b2WorldId physics_world, SceneTransform world) {
+    DebugDraw d = {scene_child_pose(SCENE_POSE_IDENTITY, world), 1.0f / scene_camera().zoom};
+    b2DebugDraw draw = b2DefaultDebugDraw();
+    draw.DrawPolygonFcn = debug_polygon;
+    draw.DrawSolidPolygonFcn = debug_solid_polygon;
+    draw.DrawCircleFcn = debug_circle;
+    draw.DrawSolidCircleFcn = debug_solid_circle;
+    draw.DrawSolidCapsuleFcn = debug_capsule;
+    draw.DrawSegmentFcn = debug_segment;
+    draw.DrawPointFcn = debug_dot;
+    draw.drawShapes = true;
+    draw.drawJoints = true;
+    draw.context = &d;
+    b2World_Draw(physics_world, &draw);
 }
 
 /* Standing on something: a contact that pushes the body up (y points down). */

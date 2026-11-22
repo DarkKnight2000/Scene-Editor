@@ -60,14 +60,31 @@ body in it.
 Physics happens in the World's own space, so moving the World transform (for example for
 screen shake) moves the picture, not the bodies.
 
-**Static boxes:** `scene_create_static_box(world, rect)` adds a static box body covering
-`rect`, a `Rectangle` in scene units (top-left corner and size). The scene's origin is the
-centre of the design area, so a floor along its bottom edge is:
+**Static boxes:** `scene_create_static_box(physics_world, world, rect)` adds a static box
+body covering `rect`, a `Rectangle` in scene units (top-left corner and size). The scene's
+origin is the centre of the design area, so a floor along its bottom edge is:
 
 ```c
 const float w = SCENE_DESIGN_WIDTH;
 const float h = SCENE_DESIGN_HEIGHT;
-scene_create_static_box(level.physics_world, (Rectangle){-w / 2.0f, h / 2.0f - 20.0f, w, 20.0f});
+scene_create_static_box(level.physics_world, level.world, (Rectangle){-w / 2.0f, h / 2.0f - 20.0f, w, 20.0f});
+```
+
+`world` is the scene's World transform. The box is placed through it, so `rect` is where it
+appears even when the World is moved or zoomed. After that it stays put in the World's own
+space, like the entities' bodies: moving or zooming the World later carries it along with
+them.
+
+**Seeing the bodies:** `scene_physics_draw_debug(physics_world, world)` outlines every shape
+and joint in the physics world, using Box2D's own debug drawing: static shapes green, awake
+bodies pink, sleeping ones grey, triggers cream. Circles show a line for their rotation. Call
+it between `scene_begin` and `scene_end`, after drawing the scene:
+
+```c
+scene_begin();
+scene_level_draw(&level);
+scene_physics_draw_debug(level.physics_world, level.world);
+scene_end();
 ```
 
 ## Moving bodies
