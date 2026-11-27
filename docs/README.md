@@ -14,7 +14,12 @@ placements and draws its own things there, and the scene scales to any window.
 | [Screen scaling](scaling.md) | Design resolution, Expand / Fit / Fill, mouse to scene coordinates |
 | [UI](ui.md) | The Canvas, anchors, element rects for your own widgets, labels |
 | [Physics](physics.md) | Box2D bodies from colliders and rigidbodies |
-| [API reference](api-reference.md) | Every type, macro and function in one place |
+| [API reference](api-reference.md) | Every type, macro and function in one place, and [examples](api-reference.md#examples) |
+
+The API reference ends with examples: drawing a scene as it is, drawing at an entity's
+place in the World and on the Canvas, and rectangles placed relative to an entity, in the
+World and on the Canvas. Each works out the whole rectangle (corner and size), not just a
+position.
 
 ## A whole program
 

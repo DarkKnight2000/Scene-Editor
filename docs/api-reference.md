@@ -98,10 +98,137 @@ For a scene `<name>` with struct type `<Name>Scene` (e.g. `hud` → `HudScene`):
 | `SCENE_PIXELS_PER_METER` | scene units per metre |
 | `SCENE_GRAVITY_X`, `SCENE_GRAVITY_Y` | m/s², y down |
 | `b2Vec2 scene_to_meters(Vector2 v)`, `Vector2 scene_to_scene_units(b2Vec2 m)` | unit conversion |
-| `b2BodyId scene_create_static_box(b2WorldId physics_world, SceneTransform world, Rectangle rect)` | a static box body covering `rect` (top-left corner and size, scene units), placed through the World transform `world` |
+| `b2BodyId scene_create_static_box(b2WorldId physics_world, SceneTransform world, Rectangle rect, float friction)` | a static box body covering `rect` (top-left corner and size, scene units) with surface friction `friction`, placed through the World transform `world` |
 | `void scene_physics_draw_debug(b2WorldId physics_world, SceneTransform world)` | outlines every shape and joint, coloured by state (Box2D's `b2World_Draw`); between `scene_begin` and `scene_end` |
 | `ScenePlatformer` | a platformer controller: `move_speed`, `acceleration`, `air_control`, `jump_height`, `coyote_time`, `jump_buffer`, `jump_cut`, `max_fall_speed`; input `manual_input`, `move`, `jump_pressed`, `jump_held`; state `grounded`, `coyote_left`, `buffer_left`, `rising` |
 | `void scene_platformer_update(ScenePlatformer *p, b2BodyId body, float dt)` | moves a platformer character for one frame; called by the scene's `_step` |
 
 `scene_physics_create_world`, `scene_body_def`, `scene_add_collider`,
 `scene_physics_advance` and `scene_body_to_entity` are used by the generated scenes.
+
+## Examples
+
+These use a scene `level` (`LevelScene`) with an entity `player` that has a sprite. Poses
+are from the last `_draw` or `_update_poses`, so call `scene_level_update_poses(&level)`
+first if you read them before drawing.
+
+Two small helpers turn a `SceneBox` into a whole raylib `Rectangle` (top-left corner and
+size), first in the scene, then in window pixels, where the UI is drawn:
+
+```c
+/* A box as a Rectangle: top-left corner and size, in the scene. Rotation is dropped. */
+static Rectangle box_rect(SceneBox b) {
+    return (Rectangle){b.center.x - b.size.x / 2.0f, b.center.y - b.size.y / 2.0f, b.size.x, b.size.y};
+}
+
+/* A Rectangle in the scene, in window pixels. The camera only moves and zooms, so a
+   rectangle stays a rectangle: its corner goes through the camera, its size is zoomed. */
+static Rectangle scene_rect_to_window(Rectangle r) {
+    const Camera2D camera = scene_camera();
+    const Vector2 corner = GetWorldToScreen2D((Vector2){r.x, r.y}, camera);
+    return (Rectangle){corner.x, corner.y, r.width * camera.zoom, r.height * camera.zoom};
+}
+```
+
+### Drawing the scene as it is
+
+The scene's entities, then its UI on top:
+
+```c
+BeginDrawing();
+ClearBackground(BLACK);
+scene_begin();              /* scene coordinates */
+scene_level_draw(&level);   /* every entity's sprite, at its pose */
+scene_end();
+scene_level_draw_ui(&level); /* the UI, in window pixels */
+EndDrawing();
+```
+
+### Drawing at an entity's place, in the World
+
+Between `scene_begin` and `scene_end`, in scene coordinates. The rectangle is the
+entity's sprite area: its pose, with the size scaled by it.
+
+```c
+scene_begin();
+scene_level_draw(&level);
+const SceneBox box = scene_box(level.player.pose, (Vector2){0.0f, 0.0f}, level.player.sprite.size);
+const Rectangle rect = box_rect(box); /* x, y, width, height in the scene */
+DrawRectangleLinesEx(rect, 2.0f, YELLOW);
+scene_end();
+```
+
+`rect` leaves out the entity's rotation. To turn with it, draw from the box's centre:
+
+```c
+DrawRectanglePro((Rectangle){box.center.x, box.center.y, box.size.x, box.size.y},
+                 (Vector2){box.size.x / 2.0f, box.size.y / 2.0f}, box.rotation, YELLOW);
+```
+
+For a collider's area instead, pass `level.player.collider.offset` and
+`level.player.collider.size`.
+
+### Drawing at an entity's place, on the Canvas
+
+After `scene_end`, raylib draws in window pixels, like the UI. The same rectangle, in window
+pixels, e.g. for a UI frame around the player:
+
+```c
+scene_end();
+scene_level_draw_ui(&level);
+const SceneBox box = scene_box(level.player.pose, (Vector2){0.0f, 0.0f}, level.player.sprite.size);
+const Rectangle on_window = scene_rect_to_window(box_rect(box)); /* x, y, width, height in pixels */
+DrawRectangleLinesEx(on_window, 2.0f, YELLOW);
+```
+
+In canvas units (the units of the editor's UI layouts), relative to the Canvas's top-left
+corner:
+
+```c
+const Rectangle in_canvas = {(on_window.x - level.ui_canvas.x) / level.ui_scale,
+                             (on_window.y - level.ui_canvas.y) / level.ui_scale,
+                             on_window.width / level.ui_scale, on_window.height / level.ui_scale};
+```
+
+`ui_canvas` and `ui_scale` are from the last `_update_ui` or `_draw_ui`.
+
+### A rectangle relative to an entity, in the World
+
+A place attached to an entity, e.g. a 60 × 8 health bar 40 units above the player. It moves
+and scales with the player, but stays level when the player turns:
+
+```c
+const ScenePose above = scene_child_pose(level.player.pose, (SceneTransform){
+    .position = {0.0f, -40.0f}, .scale = {1.0f, 1.0f}, .ignore_parent_rotation = true});
+const SceneBox bar = scene_box(above, (Vector2){0.0f, 0.0f}, (Vector2){60.0f, 8.0f});
+const Rectangle bar_rect = box_rect(bar); /* in the scene */
+
+scene_begin();
+scene_level_draw(&level);
+DrawRectangleRec(bar_rect, RED);
+scene_end();
+```
+
+Without `.ignore_parent_rotation`, the offset turns with the player too; then draw it with
+`DrawRectanglePro` from `bar.center` and `bar.rotation`, as above.
+
+### A rectangle relative to an entity, on the Canvas
+
+The same bar in window pixels, e.g. to draw it over the UI, at a size that doesn't grow with
+the World's zoom (the position still follows it):
+
+```c
+const ScenePose above = scene_child_pose(level.player.pose, (SceneTransform){
+    .position = {0.0f, -40.0f}, .scale = {1.0f, 1.0f}, .ignore_parent_rotation = true});
+const Vector2 center = GetWorldToScreen2D(above.position, scene_camera());
+const float w = 60.0f * level.ui_scale; /* canvas units to pixels */
+const float h = 8.0f * level.ui_scale;
+const Rectangle bar_on_window = {center.x - w / 2.0f, center.y - h / 2.0f, w, h};
+
+scene_end();
+scene_level_draw_ui(&level);
+DrawRectangleRec(bar_on_window, RED);
+```
+
+To keep it the size it has in the World instead, use
+`scene_rect_to_window(box_rect(bar))` from the example before.

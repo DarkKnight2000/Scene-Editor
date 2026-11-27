@@ -1171,8 +1171,9 @@ void scene_body_to_entity(b2BodyId body, SceneEntity *entity, ScenePose parent);
 /* A static box body covering `rect` in the scene (top-left corner and size, scene units),
    e.g. a wall along an edge of the design area. `world` is the scene's World transform
    (s->world): bodies live in its own space, so the box is placed through it, and then moves
-   and zooms with the World like the entities. */
-b2BodyId scene_create_static_box(b2WorldId physics_world, SceneTransform world, Rectangle rect);
+   and zooms with the World like the entities. `friction` is the surface's friction (colliders
+   default to 0.6; 0 lets bodies slide along it). */
+b2BodyId scene_create_static_box(b2WorldId physics_world, SceneTransform world, Rectangle rect, float friction);
 
 /* Draws every shape and joint in the physics world with Box2D's debug drawing (b2World_Draw),
    coloured by state (static, awake, asleep, ...). Call between scene_begin and scene_end;
@@ -1488,7 +1489,7 @@ void scene_body_to_entity(b2BodyId body, SceneEntity *entity, ScenePose parent) 
     t->rotation = rotation - parent_rotation;
 }
 
-b2BodyId scene_create_static_box(b2WorldId physics_world, SceneTransform world, Rectangle rect) {
+b2BodyId scene_create_static_box(b2WorldId physics_world, SceneTransform world, Rectangle rect, float friction) {
     /* From the scene into the World's own space: undo its position, rotation and scale. */
     const float sx = world.scale.x != 0.0f ? world.scale.x : 1.0f;
     const float sy = world.scale.y != 0.0f ? world.scale.y : 1.0f;
@@ -1502,7 +1503,8 @@ b2BodyId scene_create_static_box(b2WorldId physics_world, SceneTransform world, 
     const b2BodyId body = b2CreateBody(physics_world, &def);
     const b2Polygon box = b2MakeBox(fabsf(rect.width / sx) / 2.0f / SCENE_PIXELS_PER_METER,
                                     fabsf(rect.height / sy) / 2.0f / SCENE_PIXELS_PER_METER);
-    const b2ShapeDef shape = b2DefaultShapeDef();
+    b2ShapeDef shape = b2DefaultShapeDef();
+    shape.material.friction = friction;
     b2CreatePolygonShape(body, &shape, &box);
     return body;
 }

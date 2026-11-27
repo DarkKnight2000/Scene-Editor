@@ -60,14 +60,15 @@ body in it.
 Physics happens in the World's own space, so moving the World transform (for example for
 screen shake) moves the picture, not the bodies.
 
-**Static boxes:** `scene_create_static_box(physics_world, world, rect)` adds a static box
-body covering `rect`, a `Rectangle` in scene units (top-left corner and size). The scene's
-origin is the centre of the design area, so a floor along its bottom edge is:
+**Static boxes:** `scene_create_static_box(physics_world, world, rect, friction)` adds a
+static box body covering `rect`, a `Rectangle` in scene units (top-left corner and size),
+with the given surface friction (0.6 is the colliders' default; 0 lets bodies slide). The
+scene's origin is the centre of the design area, so a floor along its bottom edge is:
 
 ```c
 const float w = SCENE_DESIGN_WIDTH;
 const float h = SCENE_DESIGN_HEIGHT;
-scene_create_static_box(level.physics_world, level.world, (Rectangle){-w / 2.0f, h / 2.0f - 20.0f, w, 20.0f});
+scene_create_static_box(level.physics_world, level.world, (Rectangle){-w / 2.0f, h / 2.0f - 20.0f, w, 20.0f}, 0.6f);
 ```
 
 `world` is the scene's World transform. The box is placed through it, so `rect` is where it
