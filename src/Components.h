@@ -136,6 +136,21 @@ struct UILabelComponent {
     TextAlign alignV = TextAlign::Center;
 };
 
+// Text wrapped to the element's rectangle: words go on the next line when the line is full
+// (a word wider than the rectangle is broken), and '\n' starts a new line. Runs of spaces
+// become one `wordSpacing` gap. The block of lines is aligned per axis; lines that don't fit
+// run past the bottom. Sizes are in canvas units, like UILabelComponent's.
+struct UITextBoxComponent {
+    std::string text = "Text that wraps inside the element's rectangle.";
+    float fontSize = 24.0f;
+    float letterSpacing = 2.0f; // between characters
+    float wordSpacing = 8.0f;   // between words
+    float lineSpacing = 4.0f;   // between lines, below each line's font size
+    Color color = WHITE;
+    TextAlign alignH = TextAlign::Start;
+    TextAlign alignV = TextAlign::Start;
+};
+
 enum class LayoutDirection { Horizontal, Vertical };
 
 // Lines up the element's children, in order, along one axis: left to right (Horizontal) or

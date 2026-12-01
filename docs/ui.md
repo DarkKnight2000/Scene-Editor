@@ -7,8 +7,8 @@ A scene has two trees:
   transform and screen shake never move them.
 
 The main use of UI elements is **rectangles that fit any screen**: design a HUD or a menu
-in the editor, then draw your own widgets into the elements' rects. UI rectangles and labels
-added in the editor are drawn for you.
+in the editor, then draw your own widgets into the elements' rects. UI rectangles, labels and
+text boxes added in the editor are drawn for you.
 
 ## Coordinates
 
@@ -23,17 +23,18 @@ added in the editor are drawn for you.
 ```c
 typedef struct SceneUIElement {
     SceneUIRectTransform layout; /* relative to its parent element or the Canvas */
-    Rectangle rect;     /* window pixels, from the last _update_ui or _draw_ui */
-    Color color;        /* its UI rectangle, if it has one */
-    SceneUILabel label; /* if it has one */
-    bool visible;       /* false: its rectangle and label aren't drawn */
+    Rectangle rect;          /* window pixels, from the last _update_ui or _draw_ui */
+    Color color;             /* its UI rectangle, if it has one */
+    SceneUILabel label;      /* if it has one */
+    SceneUITextBox text_box; /* if it has one */
+    bool visible;            /* false: its rectangle, label and text box aren't drawn */
 } SceneUIElement;
 ```
 
 | Function | What it does |
 |---|---|
 | `scene_<name>_update_ui(s)` | lays out every element's `rect`, and sets `s->ui_canvas` and `s->ui_scale` |
-| `scene_<name>_draw_ui(s)` | the same, then draws the rectangles and labels, parents first |
+| `scene_<name>_draw_ui(s)` | the same, then draws the rectangles, labels and text boxes, parents first |
 
 Call `draw_ui` after `scene_end()`.
 
@@ -160,3 +161,40 @@ typedef struct SceneUILabel {
 `scene_draw_ui_text(font, text, rect, font_size, spacing, align_h, align_v, color)` draws any
 text aligned inside a rectangle, with lines split at `'\n'`. Sizes are in pixels. It
 doesn't clip or wrap.
+
+## Text boxes
+
+A **UI Text Box** draws text wrapped to its element's rectangle, for paragraphs: dialogue,
+descriptions, help text.
+
+```c
+typedef struct SceneUITextBox {
+    const char *text;
+    float font_size;      /* canvas units, like the spacings */
+    float letter_spacing; /* between characters */
+    float word_spacing;   /* between words */
+    float line_spacing;   /* between lines, below each line's font size */
+    SceneTextAlign align_h;
+    SceneTextAlign align_v;
+    Color color;
+} SceneUITextBox;
+```
+
+- **Wrapping:** a word that doesn't fit on the line goes on the next one, and a word wider
+  than the rectangle is broken. `'\n'` starts a new line.
+- **Spaces:** a run of spaces between two words becomes one `word_spacing` gap; spaces at
+  the start of a line are dropped.
+- **Lines:** each line is `font_size` tall, with `line_spacing` between lines. The block of
+  lines is aligned in the rectangle by `align_h` and `align_v`; lines that don't fit run
+  past its edge (it doesn't clip).
+- **Text and fonts:** as for labels, `text` isn't copied, and the scene's `ui_font` is used.
+
+```c
+static char line[256];
+snprintf(line, sizeof line, "%s: %s", speaker, dialogue);
+hud.dialogue_box.text_box.text = line;
+```
+
+`scene_draw_ui_wrapped_text(font, text, rect, font_size, letter_spacing, word_spacing,
+line_spacing, align_h, align_v, color)` draws any text wrapped the same way, e.g. into an
+element without a text box. Sizes are in pixels: multiply canvas units by `s->ui_scale`.

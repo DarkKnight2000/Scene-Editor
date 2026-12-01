@@ -54,8 +54,9 @@ std::string cString(const std::string& text) {
         if (c == '"' || c == '\\') {
             result += '\\';
             result += c;
-        } else if (c == '\n' || c == '\r') {
-            result += ' ';
+        } else if (c == '\n') {
+            result += "\\n"; // labels and text boxes start a new line there
+        } else if (c == '\r') {
         } else {
             result += c;
         }
@@ -311,7 +312,7 @@ bool exportScene(const Scene& scene, const std::string& sceneName, const std::fi
     }
     bool anyLabel = false;
     for (const Entity* e : ui) {
-        anyLabel = anyLabel || e->uiLabel;
+        anyLabel = anyLabel || e->uiLabel || e->uiTextBox;
     }
     // A platformer controller moves a dynamic body; without one there's nothing to move.
     const auto hasPlatformer = [&](const Entity* e) {
@@ -357,7 +358,7 @@ bool exportScene(const Scene& scene, const std::string& sceneName, const std::fi
                   "    float ui_scale;      /* window pixels per canvas unit, from the last _update_ui */\n";
     }
     if (anyLabel) {
-        fields << "    const Font *ui_font; /* the labels' font; NULL: raylib's default */\n";
+        fields << "    const Font *ui_font; /* the labels' and text boxes' font; NULL: raylib's default */\n";
     }
     if (info.hasBodies) {
         fields << "    b2WorldId physics_world;\n"
@@ -459,6 +460,12 @@ typedef struct {{type}} {
             c << ", .label = {\"" << cString(label->text) << "\", " << floatLiteral(label->fontSize) << ", "
               << floatLiteral(label->spacing) << ", " << alignConstant(label->alignH) << ", "
               << alignConstant(label->alignV) << ", " << rgba(label->color) << "}";
+        }
+        if (const auto& box = e->uiTextBox) {
+            c << ", .text_box = {\"" << cString(box->text) << "\", " << floatLiteral(box->fontSize) << ", "
+              << floatLiteral(box->letterSpacing) << ", " << floatLiteral(box->wordSpacing) << ", "
+              << floatLiteral(box->lineSpacing) << ", " << alignConstant(box->alignH) << ", "
+              << alignConstant(box->alignV) << ", " << rgba(box->color) << "}";
         }
         c << ", .visible = true},\n";
     }
@@ -596,19 +603,25 @@ typedef struct {{type}} {
         }
         c << "    " << prefix << "_update_ui(s);\n";
         for (const Entity* e : ui) {
-            const bool rect = e->uiRectangle.has_value();
-            const bool label = e->uiLabel.has_value();
-            if (rect && label) {
-                c << "    if (" << ref(e) << ".visible) {\n"
-                  << "        DrawRectangleRec(" << ref(e) << ".rect, " << ref(e) << ".color);\n"
-                  << "        scene_draw_ui_label(" << ref(e) << ".label, " << ref(e) << ".rect, s->ui_scale, font);\n"
-                  << "    }\n";
-            } else if (rect) {
-                c << "    if (" << ref(e) << ".visible) DrawRectangleRec(" << ref(e) << ".rect, " << ref(e)
-                  << ".color);\n";
-            } else if (label) {
-                c << "    if (" << ref(e) << ".visible) scene_draw_ui_label(" << ref(e) << ".label, " << ref(e)
-                  << ".rect, s->ui_scale, font);\n";
+            std::vector<std::string> calls;
+            if (e->uiRectangle) {
+                calls.push_back("DrawRectangleRec(" + ref(e) + ".rect, " + ref(e) + ".color);");
+            }
+            if (e->uiLabel) {
+                calls.push_back("scene_draw_ui_label(" + ref(e) + ".label, " + ref(e) + ".rect, s->ui_scale, font);");
+            }
+            if (e->uiTextBox) {
+                calls.push_back("scene_draw_ui_text_box(" + ref(e) + ".text_box, " + ref(e) +
+                                ".rect, s->ui_scale, font);");
+            }
+            if (calls.size() == 1) {
+                c << "    if (" << ref(e) << ".visible) " << calls[0] << "\n";
+            } else if (!calls.empty()) {
+                c << "    if (" << ref(e) << ".visible) {\n";
+                for (const std::string& call : calls) {
+                    c << "        " << call << "\n";
+                }
+                c << "    }\n";
             }
         }
         c << "}\n";
@@ -1123,12 +1136,25 @@ typedef struct SceneUILabel {
     Color color;
 } SceneUILabel;
 
+/* Text wrapped to the element's rectangle. */
+typedef struct SceneUITextBox {
+    const char *text;
+    float font_size;      /* canvas units, like the spacings */
+    float letter_spacing; /* between characters */
+    float word_spacing;   /* between words */
+    float line_spacing;   /* between lines, below each line's font size */
+    SceneTextAlign align_h;
+    SceneTextAlign align_v;
+    Color color;
+} SceneUITextBox;
+
 typedef struct SceneUIElement {
     SceneUIRectTransform layout;
-    Rectangle rect;     /* window pixels, from the last _update_ui or _draw_ui */
-    Color color;        /* its UI rectangle, if it has one */
-    SceneUILabel label; /* if it has one */
-    bool visible;       /* false: its rectangle and label aren't drawn */
+    Rectangle rect;          /* window pixels, from the last _update_ui or _draw_ui */
+    Color color;             /* its UI rectangle, if it has one */
+    SceneUILabel label;      /* if it has one */
+    SceneUITextBox text_box; /* if it has one */
+    bool visible;            /* false: its rectangle, label and text box aren't drawn */
 } SceneUIElement;
 
 Rectangle scene_ui_layout(Rectangle parent, SceneUIRectTransform layout, float scale);
@@ -1136,6 +1162,14 @@ void scene_draw_ui_label(SceneUILabel label, Rectangle rect, float ui_scale, Fon
 /* `text` (lines split at '\n') aligned inside `rect`; sizes in pixels. */
 void scene_draw_ui_text(Font font, const char *text, Rectangle rect, float font_size, float spacing,
                         SceneTextAlign align_h, SceneTextAlign align_v, Color color);
+void scene_draw_ui_text_box(SceneUITextBox text_box, Rectangle rect, float ui_scale, Font font);
+/* `text` wrapped to the width of `rect`: a word goes on the next line when it doesn't fit (a
+   word wider than `rect` is broken), '\n' starts a new line, and runs of spaces become one
+   `word_spacing` gap. The lines are aligned inside `rect`; ones that don't fit run past it.
+   Sizes in pixels. */
+void scene_draw_ui_wrapped_text(Font font, const char *text, Rectangle rect, float font_size, float letter_spacing,
+                                float word_spacing, float line_spacing, SceneTextAlign align_h,
+                                SceneTextAlign align_v, Color color);
 
 typedef enum SceneUIDirection {
     SCENE_UI_HORIZONTAL, /* left to right */
@@ -1350,6 +1384,139 @@ void scene_draw_ui_text(Font font, const char *text, Rectangle rect, float font_
         }
         text += n + 1;
         y += line_height;
+    }
+}
+
+void scene_draw_ui_text_box(SceneUITextBox b, Rectangle rect, float ui_scale, Font font) {
+    scene_draw_ui_wrapped_text(font, b.text, rect, b.font_size * ui_scale, b.letter_spacing * ui_scale,
+                               b.word_spacing * ui_scale, b.line_spacing * ui_scale, b.align_h, b.align_v, b.color);
+}
+
+/* A character's advance in DrawTextEx, before the letter spacing. */
+static float glyph_advance(Font font, int codepoint, float font_size) {
+    const int g = GetGlyphIndex(font, codepoint);
+    const float advance = font.glyphs[g].advanceX != 0 ? (float)font.glyphs[g].advanceX : font.recs[g].width;
+    return advance * font_size / (float)font.baseSize;
+}
+
+/* The width of the `length` bytes at `s`, with DrawTextEx's advances. */
+static float run_width(Font font, const char *s, int length, float font_size, float spacing) {
+    float width = 0.0f;
+    int i = 0;
+    while (i < length) {
+        int bytes = 1;
+        width += glyph_advance(font, GetCodepointNext(s + i, &bytes), font_size) + spacing;
+        i += bytes > 0 ? bytes : 1;
+    }
+    return width > 0.0f ? width - spacing : 0.0f;
+}
+
+typedef struct WrappedLine {
+    const char *start; /* the line's text, from its first word to the end of its last */
+    const char *end;
+    float width;
+    const char *next; /* where the next line starts; NULL after the last line */
+} WrappedLine;
+
+/* The line of wrapped text starting at `s`. */
+static WrappedLine wrap_line(Font font, const char *s, float max_width, float font_size, float letter_spacing,
+                             float word_spacing) {
+    WrappedLine line;
+    bool any = false;
+    line.start = s;
+    line.end = s;
+    line.width = 0.0f;
+    line.next = NULL;
+    for (;;) {
+        const char *word = s;
+        const char *word_end;
+        float w;
+        while (*word == ' ') {
+            ++word;
+        }
+        if (*word == '\0') {
+            return line;
+        }
+        if (*word == '\n') {
+            line.next = word + 1;
+            return line;
+        }
+        word_end = word + strcspn(word, " \n");
+        w = run_width(font, word, (int)(word_end - word), font_size, letter_spacing);
+        if (any && line.width + word_spacing + w > max_width) {
+            line.next = word;
+            return line;
+        }
+        if (!any) {
+            line.start = word;
+        }
+        if (!any && w > max_width) {
+            /* Alone and too wide: as much of it as fits, at least one character. */
+            const char *cut = word;
+            while (cut < word_end) {
+                int bytes = 1;
+                const char *after;
+                GetCodepointNext(cut, &bytes);
+                after = cut + (bytes > 0 ? bytes : 1);
+                if (after > word_end) {
+                    after = word_end;
+                }
+                if (cut > word && run_width(font, word, (int)(after - word), font_size, letter_spacing) > max_width) {
+                    break;
+                }
+                cut = after;
+            }
+            if (cut < word_end) {
+                line.end = cut;
+                line.width = run_width(font, word, (int)(cut - word), font_size, letter_spacing);
+                line.next = cut;
+                return line;
+            }
+        }
+        line.width += (any ? word_spacing : 0.0f) + w;
+        line.end = word_end;
+        any = true;
+        s = word_end;
+    }
+}
+
+void scene_draw_ui_wrapped_text(Font font, const char *text, Rectangle rect, float font_size, float letter_spacing,
+                                float word_spacing, float line_spacing, SceneTextAlign align_h,
+                                SceneTextAlign align_v, Color color) {
+    WrappedLine line;
+    const char *s;
+    int lines = 0;
+    float y;
+    if (text == NULL) {
+        return;
+    }
+    for (s = text; s != NULL; s = line.next) {
+        line = wrap_line(font, s, rect.width, font_size, letter_spacing, word_spacing);
+        ++lines;
+    }
+    y = rect.y + (rect.height - ((float)lines * font_size + (float)(lines - 1) * line_spacing)) *
+                     align_fraction(align_v);
+    for (s = text; s != NULL; s = line.next) {
+        const char *c;
+        float x;
+        line = wrap_line(font, s, rect.width, font_size, letter_spacing, word_spacing);
+        x = rect.x + (rect.width - line.width) * align_fraction(align_h);
+        for (c = line.start; c < line.end;) {
+            int bytes = 1;
+            int codepoint;
+            if (*c == ' ') { /* between two words */
+                while (*c == ' ') {
+                    ++c;
+                }
+                x += word_spacing - letter_spacing;
+                continue;
+            }
+            codepoint = GetCodepointNext(c, &bytes);
+            DrawTextCodepoint(font, codepoint, (Vector2){x, y}, font_size, color);
+            x += glyph_advance(font, codepoint, font_size) + letter_spacing;
+            c += bytes > 0 ? bytes : 1;
+        }
+        y += font_size + line_spacing;
     }
 }
 

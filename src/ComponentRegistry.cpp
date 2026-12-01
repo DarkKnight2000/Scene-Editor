@@ -223,6 +223,28 @@ void fromJson(const json& j, UILabelComponent& l) {
     read(j, "alignV", l.alignV);
 }
 
+json toJson(const UITextBoxComponent& t) {
+    return {{"text", t.text},
+            {"fontSize", t.fontSize},
+            {"letterSpacing", t.letterSpacing},
+            {"wordSpacing", t.wordSpacing},
+            {"lineSpacing", t.lineSpacing},
+            {"color", toJson(t.color)},
+            {"alignH", kAlignNames[static_cast<int>(t.alignH)]},
+            {"alignV", kAlignNames[static_cast<int>(t.alignV)]}};
+}
+
+void fromJson(const json& j, UITextBoxComponent& t) {
+    read(j, "text", t.text);
+    read(j, "fontSize", t.fontSize);
+    read(j, "letterSpacing", t.letterSpacing);
+    read(j, "wordSpacing", t.wordSpacing);
+    read(j, "lineSpacing", t.lineSpacing);
+    read(j, "color", t.color);
+    read(j, "alignH", t.alignH);
+    read(j, "alignV", t.alignV);
+}
+
 constexpr const char* kDirectionNames[] = {"horizontal", "vertical"};
 
 json toJson(const UILinearLayoutComponent& l) {
@@ -530,6 +552,23 @@ void drawUILabel(Scene&, Entity& e, ui::PropertyGrid& grid) {
     alignCombo(v, l.alignV, {"Top", "Middle", "Bottom"});
 }
 
+void drawUITextBox(Scene&, Entity& e, ui::PropertyGrid& grid) {
+    UITextBoxComponent& t = *e.uiTextBox;
+    ui::textField(grid.row("Text"), t.text);
+    ui::dragFloat(grid.row("Font Size"), &t.fontSize, 0.25f);
+    t.fontSize = std::max(t.fontSize, 1.0f);
+    ui::dragFloat(grid.row("Letter Sp."), &t.letterSpacing, 0.05f);
+    ui::dragFloat(grid.row("Word Sp."), &t.wordSpacing, 0.1f);
+    ui::dragFloat(grid.row("Line Sp."), &t.lineSpacing, 0.1f);
+    colorRow(grid, "Color", t.color);
+    Rectangle h;
+    Rectangle v;
+    ui::splitHalves(grid.row("Align"), h, v);
+    alignCombo(h, t.alignH, {"Left", "Center", "Right"});
+    alignCombo(v, t.alignV, {"Top", "Middle", "Bottom"});
+    ui::label(grid.row(""), "Wraps inside the rectangle.", ui::styleColor(TEXT_COLOR_DISABLED));
+}
+
 void drawUILinearLayout(Scene&, Entity& e, ui::PropertyGrid& grid) {
     UILinearLayoutComponent& l = *e.uiLinearLayout;
     int direction = static_cast<int>(l.direction);
@@ -585,6 +624,8 @@ const std::array kTypes{
     makeType<&Entity::uiRectangle>("UI Rectangle", "uiRectangle", ICON_WINDOW, true, ComponentScope::UI,
                                    drawUIRectangle),
     makeType<&Entity::uiLabel>("UI Label", "uiLabel", ICON_TEXT_A, true, ComponentScope::UI, drawUILabel),
+    makeType<&Entity::uiTextBox>("UI Text Box", "uiTextBox", ICON_TEXT_NOTES, true, ComponentScope::UI,
+                                 drawUITextBox),
     makeType<&Entity::uiLinearLayout>("UI Linear Layout", "uiLinearLayout", ICON_VERTICAL_BARS, true,
                                       ComponentScope::UI, drawUILinearLayout),
 };

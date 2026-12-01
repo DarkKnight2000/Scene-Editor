@@ -38,6 +38,7 @@ struct Entity {
     std::optional<UIRectTransformComponent> rectTransform;
     std::optional<UIRectangleComponent> uiRectangle;
     std::optional<UILabelComponent> uiLabel;
+    std::optional<UITextBoxComponent> uiTextBox;
     std::optional<UILinearLayoutComponent> uiLinearLayout;
 };
 

@@ -12,7 +12,7 @@ For a scene `<name>` with struct type `<Name>Scene` (e.g. `hud` → `HudScene`):
 | `Scene...Entity <entity>` | one per entity, in drawing order; its type has the fields of its components |
 | `SceneUIElement <element>` | one per UI element, parents first |
 | `Rectangle ui_canvas`, `float ui_scale` | scenes with UI: the Canvas in window pixels and pixels per canvas unit, from the last `_update_ui` |
-| `const Font *ui_font` | scenes with labels: the labels' font, NULL for raylib's default |
+| `const Font *ui_font` | scenes with labels or text boxes: their font, NULL for raylib's default |
 | `b2WorldId physics_world`, `float physics_time` | scenes with physics bodies |
 
 | Function | When the scene has it |
@@ -80,7 +80,8 @@ For a scene `<name>` with struct type `<Name>Scene` (e.g. `hud` → `HudScene`):
 | `SceneUIRectTransform` | `anchor_min`, `anchor_max`, `pivot`, `position`, `size` |
 | `SceneTextAlign` | `SCENE_ALIGN_START`, `SCENE_ALIGN_CENTER`, `SCENE_ALIGN_END` |
 | `SceneUILabel` | `text`, `font_size`, `spacing`, `align_h`, `align_v`, `color` |
-| `SceneUIElement` | `layout`, `rect` (window pixels), `color`, `label`, `visible` |
+| `SceneUITextBox` | `text`, `font_size`, `letter_spacing`, `word_spacing`, `line_spacing` (canvas units), `align_h`, `align_v`, `color` |
+| `SceneUIElement` | `layout`, `rect` (window pixels), `color`, `label`, `text_box`, `visible` |
 | `SceneUIDirection` | `SCENE_UI_HORIZONTAL`, `SCENE_UI_VERTICAL` |
 | `SceneUILinearLayout` | `direction`, `spacing`, `padding` (canvas units), `align` |
 
@@ -89,6 +90,8 @@ For a scene `<name>` with struct type `<Name>Scene` (e.g. `hud` → `HudScene`):
 | `Rectangle scene_ui_layout(Rectangle parent, SceneUIRectTransform layout, float scale)` | the layout rule |
 | `void scene_draw_ui_label(SceneUILabel label, Rectangle rect, float ui_scale, Font font)` | |
 | `void scene_draw_ui_text(Font font, const char *text, Rectangle rect, float font_size, float spacing, SceneTextAlign align_h, SceneTextAlign align_v, Color color)` | aligned text, pixel sizes |
+| `void scene_draw_ui_text_box(SceneUITextBox text_box, Rectangle rect, float ui_scale, Font font)` | a text box wrapped to `rect` |
+| `void scene_draw_ui_wrapped_text(Font font, const char *text, Rectangle rect, float font_size, float letter_spacing, float word_spacing, float line_spacing, SceneTextAlign align_h, SceneTextAlign align_v, Color color)` | text wrapped to `rect`'s width and aligned in it, pixel sizes |
 | `void scene_ui_linear_layout(Rectangle parent, SceneUILinearLayout layout, float scale, SceneUIElement *const children[], int count)` | lines `children` up along the layout's axis; hidden ones take no room |
 
 ## Physics (when `SCENE_PHYSICS` is 1)

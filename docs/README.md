@@ -12,7 +12,7 @@ placements and draws its own things there, and the scene scales to any window.
 | [Scenes and the SceneManager](scenes.md) | Scene structs, their functions, switching between scenes |
 | [Entities](entities.md) | Transforms, poses, sprites, colliders: drawing your own things in the scene |
 | [Screen scaling](scaling.md) | Design resolution, Expand / Fit / Fill, mouse to scene coordinates |
-| [UI](ui.md) | The Canvas, anchors, element rects for your own widgets, labels |
+| [UI](ui.md) | The Canvas, anchors, element rects for your own widgets, labels, wrapped text boxes |
 | [Physics](physics.md) | Box2D bodies from colliders and rigidbodies |
 | [API reference](api-reference.md) | Every type, macro and function in one place, and [examples](api-reference.md#examples) |
 

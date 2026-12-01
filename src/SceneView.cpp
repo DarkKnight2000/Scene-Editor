@@ -11,6 +11,7 @@
 #include <array>
 #include <cmath>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -220,6 +221,116 @@ void drawTextInRect(Font font, const std::string& text, Rectangle rect, float fo
     }
 }
 
+// The width of `text` drawn with DrawTextEx's advances: each character's advance plus
+// `spacing`, without the spacing after the last.
+float runWidth(Font font, std::string_view text, float fontSize, float spacing) {
+    const float k = fontSize / static_cast<float>(font.baseSize);
+    float width = 0.0f;
+    for (std::size_t i = 0; i < text.size();) {
+        int bytes = 1;
+        const std::string str(text.substr(i, 4));
+        const int g = GetGlyphIndex(font, GetCodepointNext(str.c_str(), &bytes));
+        const float advance = font.glyphs[g].advanceX != 0 ? static_cast<float>(font.glyphs[g].advanceX)
+                                                           : font.recs[g].width;
+        width += advance * k + spacing;
+        i += static_cast<std::size_t>(std::max(bytes, 1));
+    }
+    return width > 0.0f ? width - spacing : 0.0f;
+}
+
+// Draws `text` wrapped to `rect`'s width (the same layout as the exported
+// scene_draw_ui_wrapped_text): words move to the next line when the line is full, a word
+// wider than the rectangle is broken, '\n' starts a new line and runs of spaces become one
+// `wordSpacing` gap. The block of lines is aligned per axis. Sizes are in `rect`'s units.
+void drawWrappedText(Font font, const std::string& text, Rectangle rect, float fontSize, float letterSpacing,
+                     float wordSpacing, float lineSpacing, TextAlign alignH, TextAlign alignV, Color color) {
+    const auto fraction = [](TextAlign a) {
+        return a == TextAlign::Start ? 0.0f : a == TextAlign::Center ? 0.5f : 1.0f;
+    };
+    struct Word {
+        std::string_view text;
+        float width;
+    };
+    struct Line {
+        std::vector<Word> words;
+        float width = 0.0f;
+    };
+    const auto width = [&](std::string_view s) { return runWidth(font, s, fontSize, letterSpacing); };
+    std::vector<Line> lines(1);
+    const std::string_view all(text);
+    std::size_t i = 0;
+    for (;;) {
+        while (i < all.size() && all[i] == ' ') {
+            ++i;
+        }
+        if (i >= all.size()) {
+            break;
+        }
+        if (all[i] == '\n') {
+            lines.emplace_back();
+            ++i;
+            continue;
+        }
+        const std::size_t end = std::min(all.find_first_of(" \n", i), all.size());
+        std::string_view word = all.substr(i, end - i);
+        i = end;
+        while (!word.empty()) {
+            Line& line = lines.back();
+            const float w = width(word);
+            if (line.words.empty() || line.width + wordSpacing + w <= rect.width) {
+                if (!line.words.empty() || w <= rect.width) {
+                    line.width += (line.words.empty() ? 0.0f : wordSpacing) + w;
+                    line.words.push_back({word, w});
+                    break;
+                }
+                // Alone and too wide: as much of it as fits (at least one character).
+                std::size_t cut = 0;
+                for (std::size_t next = 0; next < word.size();) {
+                    int bytes = 1;
+                    const std::string str(word.substr(next, 4));
+                    GetCodepointNext(str.c_str(), &bytes);
+                    next += static_cast<std::size_t>(std::max(bytes, 1));
+                    if (cut > 0 && width(word.substr(0, next)) > rect.width) {
+                        break;
+                    }
+                    cut = std::min(next, word.size());
+                }
+                const std::string_view head = word.substr(0, cut);
+                line.width = width(head);
+                line.words.push_back({head, line.width});
+                word = word.substr(cut);
+                if (word.empty()) {
+                    break;
+                }
+            }
+            lines.emplace_back();
+        }
+    }
+    const float n = static_cast<float>(lines.size());
+    const float blockHeight = n * fontSize + (n - 1.0f) * lineSpacing;
+    float y = rect.y + (rect.height - blockHeight) * fraction(alignV);
+    const float k = fontSize / static_cast<float>(font.baseSize);
+    for (const Line& line : lines) {
+        float x = rect.x + (rect.width - line.width) * fraction(alignH);
+        for (const Word& word : line.words) {
+            float cx = x;
+            for (std::size_t c = 0; c < word.text.size();) {
+                int bytes = 1;
+                const std::string str(word.text.substr(c, 4));
+                const int codepoint = GetCodepointNext(str.c_str(), &bytes);
+                const int g = GetGlyphIndex(font, codepoint);
+                DrawTextCodepoint(font, codepoint, {cx, y}, fontSize, color);
+                const float advance = font.glyphs[g].advanceX != 0 ? static_cast<float>(font.glyphs[g].advanceX)
+                                                                   : font.recs[g].width;
+                cx += advance * k + letterSpacing;
+                c += static_cast<std::size_t>(std::max(bytes, 1));
+            }
+            x += word.width + wordSpacing;
+        }
+        y += fontSize + lineSpacing;
+    }
+}
+
 // A point in sprite units (before scaling, relative to the centre) placed in the scene.
 Vector2 spriteToScene(const Pose& pose, Vector2 local) {
     return Vector2Add(pose.position, Vector2Rotate(Vector2Multiply(local, pose.scale), pose.rotation * DEG2RAD));
@@ -371,12 +482,12 @@ EntityId SceneView::pick(const Scene& scene, Vector2 point, EntityId selected, c
     if (const Entity* s = scene.find(selected); s != nullptr && hits(*s)) {
         return selected;
     }
-    // UI is drawn on top: last drawn first. Elements without a UI Rectangle or Label are invisible,
-    // so they're only picked while selected (above) or from the Entities panel.
+    // UI is drawn on top: last drawn first. Elements without a UI Rectangle, Label or Text Box are
+    // invisible, so they're only picked while selected (above) or from the Entities panel.
     const std::vector<HierarchyRow> rows = scene.hierarchy();
     for (auto it = rows.rbegin(); it != rows.rend(); ++it) {
         const Entity& e = scene.get(it->entity);
-        if (e.rectTransform && (e.uiRectangle || e.uiLabel) && hits(e)) {
+        if (e.rectTransform && (e.uiRectangle || e.uiLabel || e.uiTextBox) && hits(e)) {
             return e.id;
         }
     }
@@ -609,7 +720,8 @@ void SceneView::draw(const Scene& scene, Rectangle viewport, EntityId selected, 
         const Entity& e = scene.get(row.entity);
         const auto& rect = e.uiRectangle;
         const auto& label = e.uiLabel;
-        if (!rect && !label) {
+        const auto& textBox = e.uiTextBox;
+        if (!rect && !label && !textBox) {
             continue;
         }
         const Rectangle r = toFrame(scene.uiRect(row.entity, canvas.size));
@@ -620,6 +732,12 @@ void SceneView::draw(const Scene& scene, Rectangle viewport, EntityId selected, 
             const float k = canvasScale(canvas);
             drawTextInRect(GetFontDefault(), label->text, r, label->fontSize * k, label->spacing * k, label->alignH,
                            label->alignV, label->color);
+        }
+        if (textBox) {
+            const float k = canvasScale(canvas);
+            drawWrappedText(GetFontDefault(), textBox->text, r, textBox->fontSize * k, textBox->letterSpacing * k,
+                            textBox->wordSpacing * k, textBox->lineSpacing * k, textBox->alignH, textBox->alignV,
+                            textBox->color);
         }
     }
 

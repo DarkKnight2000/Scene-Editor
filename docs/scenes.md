@@ -13,7 +13,7 @@ typedef struct HudScene {
     SceneUIElement score;      /* "Score" */
     Rectangle ui_canvas;       /* the Canvas in window pixels, from the last _update_ui */
     float ui_scale;            /* window pixels per canvas unit, from the last _update_ui */
-    const Font *ui_font;       /* the labels' font; NULL: raylib's default */
+    const Font *ui_font;       /* the labels' and text boxes' font; NULL: raylib's default */
 } HudScene;
 ```
 
@@ -33,7 +33,7 @@ A scene has the functions it needs:
 | `scene_<name>_update_poses(s)` | it has entities | recomputes every entity's `pose`, parents first |
 | `scene_<name>_draw(s)` | it has entities | updates the poses and draws the sprites, between `scene_begin` and `scene_end` |
 | `scene_<name>_update_ui(s)` | it has UI elements | lays out every element's `rect` for the window |
-| `scene_<name>_draw_ui(s)` | it has UI elements | updates the layout and draws the UI rectangles and labels, after `scene_end` |
+| `scene_<name>_draw_ui(s)` | it has UI elements | updates the layout and draws the UI rectangles, labels and text boxes, after `scene_end` |
 | `scene_<name>_step(s, dt)` | it has physics bodies | advances the physics |
 | `scene_<name>_deinit(s)` | it has physics bodies | destroys the physics world |
 
